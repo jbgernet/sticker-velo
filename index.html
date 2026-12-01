@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticker vélo</title>
+<meta name="theme-color" content="#ffd21f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sticker vélo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Anton&family=Bebas+Neue&family=Oswald:wght@700&family=Montserrat:wght@800&family=Archivo+Black&family=Permanent+Marker&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: outil d'atelier, direct, sportif, sans fioritures.
+IDEA: la feuille de route d'une classique flandrienne — bandeau jaune, chiffres de course.
+PICTURE: la trace elle-même, grande, sur damier de transparence, prête à exporter.
+COLOUR and TYPE: jaune Flandre #ffd21f dominant, encre presque noire, blanc ; Barlow Condensed + Barlow.
+LAYOUT: bandeau titre ; aperçu à gauche, réglages et chiffres à droite ; empilé sous 860px.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#151515,#f2f2f2);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e2e2e2,#2e2e2e);--card:light-dark(#f6f6f4,#1d1d1d);--y:#ffd21f;--yink:#151515}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.top{background:var(--y);color:var(--yink);padding-bottom:clamp(20px,3vw,32px)}
+.top .in,.main{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(34px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
+.top p{margin:0;max-width:62ch;font-size:17px}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--y);background:light-dark(#fffbe6,#2a2508)}
+.drop .t{flex:1 1 220px}
+.drop b{display:block}
+.drop small{color:var(--soft)}
+.prev{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:9/12;display:grid;place-items:center;padding:6%;
+ background-color:#cfcfcf;background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);background-size:28px 28px;background-position:0 0,14px 14px}
+.prev.dark{background-color:#262626;background-image:linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%),linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%)}
+.prev canvas{width:100%;height:100%;object-fit:contain;display:block}
+.fld{margin-bottom:10px}.fld label{font-size:14px;margin-bottom:4px}
+.ln{display:flex;gap:10px;align-items:center}
+.ln input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#151515}
+.ln input[type=text]{flex:1;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.ln input[type=text]:disabled{opacity:.45}
+select{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.prev .empty{color:#333;font-weight:600}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.panel{display:grid;gap:18px}
+.card{background:var(--card);border-radius:14px;padding:18px}
+.card h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.stat span{display:block;font-size:14px;color:var(--soft)}
+.stat strong{font:700 clamp(28px,4vw,36px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat.wide{grid-column:1/-1}
+.stat.wide strong{font-size:22px;white-space:normal}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.row{margin-bottom:14px}.row:last-child{margin-bottom:0}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sw input[type=color]{width:44px;height:44px;border:0;padding:0;background:none;cursor:pointer}
+input[type=range]{width:100%;height:44px;accent-color:#151515}
+:root[data-theme=dark] input[type=range]{accent-color:var(--y)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:#151515}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn.pri{background:#151515;color:#fff;border-color:#151515}
+:root[data-theme=dark] .btn.pri{background:var(--y);color:#151515;border-color:var(--y)}
+.btn:focus-visible,.sw button:focus-visible,input:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.msg{font-size:14px;color:var(--soft);margin:10px 0 0;min-height:1.2em}
+.how{max-width:1240px;margin:0 auto;border-top:1px solid var(--line);padding-top:24px}
+.how h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.how ol{margin:0;padding-left:1.2em;max-width:70ch}
+.how li{margin-bottom:6px}
+#fallback img{max-width:100%;background:#ccc;border-radius:8px;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+<h1>Ton sticker de sortie vélo pour Instagram</h1>
+<p>Dépose le fichier GPX ou FIT de ta sortie, choisis un titre : tu récupères la trace et tes chiffres sur fond transparent, à poser sur n'importe quelle photo dans ta story.</p>
+</div></header>
+
+<main class="band main">
+<section>
+ <div class="drop" id="drop">
+  <div class="t"><b id="fname">Exemple chargé (trace fictive)</b><small>Glisse un fichier .gpx ou .fit ici, ou choisis-le.</small></div>
+  <input type="file" id="file" accept=".gpx,.fit,.gz,application/gpx+xml" hidden>
+  <button class="btn pri" id="pick">Choisir un fichier</button>
+ </div>
+ <div class="prev" id="prev"><canvas id="cv" aria-label="Aperçu du sticker"></canvas></div>
+ <p class="note">Le damier représente la transparence. <button class="btn" id="bgt" style="min-height:36px;padding:0 10px;font-size:14px;margin-left:6px">Aperçu sur fond sombre</button></p>
+</section>
+
+<aside class="panel">
+ <div class="card">
+  <h2>Contenu du sticker</h2>
+  <p class="note" style="margin:-4px 0 12px">Les valeurs sont calculées depuis le fichier ; tu peux les corriger. Décoche ce que tu ne veux pas afficher.</p>
+  <div class="fld"><label for="fTitle">Titre</label><div class="ln"><input type="checkbox" id="cTitle" checked aria-label="Afficher le titre"><input type="text" id="fTitle" value="Bruxelles – Ostende"></div></div>
+  <div class="fld"><label for="fSub">Sous-titre</label><div class="ln"><input type="checkbox" id="cSub" checked aria-label="Afficher le sous-titre"><input type="text" id="fSub"></div></div>
+  <div class="fld"><label for="fDist">Distance</label><div class="ln"><input type="checkbox" id="cDist" checked aria-label="Afficher la distance"><input type="text" id="fDist"></div></div>
+  <div class="fld"><label for="fTime">Temps</label><div class="ln"><input type="checkbox" id="cTime" checked aria-label="Afficher le temps"><input type="text" id="fTime"></div></div>
+  <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
+ </div>
+ <div class="card">
+  <h2>Style</h2>
+  <div class="row"><label for="ft">Police du titre et des chiffres</label>
+   <select id="ft"></select></div>
+  <div class="row"><label>Couleur</label>
+   <div class="sw" id="sw"></div></div>
+  <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label>
+   <input type="range" id="w" min="3" max="30" step="1" value="12"></div>
+  <div class="row"><label for="sm">Lissage : <span id="smv"></span></label>
+   <input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
+ </div>
+ <div class="card">
+  <h2>Télécharger</h2>
+  <div class="acts">
+   <button class="btn pri" id="dPng">Sticker PNG (Instagram)</button>
+   <button class="btn" id="dSvg">Trace seule en SVG (Canva)</button>
+  </div>
+  <p class="msg" id="msg"></p>
+  <div id="fallback"></div>
+ </div>
+</aside>
+</main>
+
+<section class="band" style="padding-top:0">
+ <div class="how">
+  <h2>Dans Instagram</h2>
+  <ol>
+   <li>Touche <b>Sticker PNG</b> : sur iPhone, le menu de partage s'ouvre, choisis <b>Enregistrer l'image</b>.</li>
+   <li>Ouvre ta story avec la photo de ta sortie.</li>
+   <li>Touche l'icône <b>Sticker</b>, puis le sticker <b>Photo</b> (vignette de ta galerie) et choisis le PNG. Autre méthode : dans Photos, <b>Copier</b> le PNG, puis colle-le dans la story.</li>
+   <li>Pince pour le redimensionner et place-le où tu veux.</li>
+  </ol>
+  <p class="note">Pour Canva, le bouton « Trace seule en SVG » donne uniquement le tracé, recolorable dans Canva.</p>
+ </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Noël : pointillés rouge et vert','xmas']];
+const XR='#e3262f',XG='#1fa04f';
+const st={segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,name:'trace'};
+
+// ---------- palette ----------
+$('sw').innerHTML=COLORS.map(([n,c])=>`<button type="button" title="${n}" aria-label="${n}" data-c="${c}" style="background:${c==='xmas'?`repeating-linear-gradient(45deg,${XR} 0 8px,${XG} 8px 16px)`:c}" aria-pressed="${c===st.color}"${c==='xmas'?' class="xm"':''}></button>`).join('')+`<input type="color" id="cc" value="#ffffff" aria-label="Couleur personnalisée">`;
+$('sw').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)setColor(b.dataset.c)});
+$('cc').addEventListener('input',e=>setColor(e.target.value));
+function setColor(c){st.color=c;for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===c);render()}
+
+// ---------- GPX ----------
+const R=6371e3,rad=d=>d*Math.PI/180;
+function hav(a,b){const dl=rad(b.lat-a.lat),dn=rad(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function parse(txt){
+ const x=new DOMParser().parseFromString(txt,'application/xml');
+ if(x.querySelector('parsererror'))throw new Error('Fichier illisible');
+ const pt=n=>({lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:n.querySelector('ele')?+n.querySelector('ele').textContent:null,t:n.querySelector('time')?Date.parse(n.querySelector('time').textContent):null});
+ let segs=[...x.querySelectorAll('trkseg')].map(s=>[...s.querySelectorAll('trkpt')].map(pt));
+ if(!segs.some(s=>s.length))segs=[...x.querySelectorAll('rte')].map(r=>[...r.querySelectorAll('rtept')].map(pt));
+ segs=segs.map(s=>s.filter(p=>isFinite(p.lat)&&isFinite(p.lon))).filter(s=>s.length>1);
+ if(!segs.length)throw new Error('Aucun point de trace trouvé');
+ const nm=x.querySelector('trk > name, rte > name, metadata > name');
+ return {segs,name:nm?nm.textContent.trim():''};
+}
+function stats(segs,name){
+ let d=0,up=0,t0=null,t1=null;
+ for(const s of segs){
+  for(let i=1;i<s.length;i++)d+=hav(s[i-1],s[i]);
+  const e=s.map(p=>p.ele).filter(v=>v!=null);
+  // lissage simple sur 5 points avant cumul
+  const sm=e.map((_,i)=>{const a=e.slice(Math.max(0,i-2),i+3);return a.reduce((x,y)=>x+y,0)/a.length});
+  for(let i=1;i<sm.length;i++)if(sm[i]>sm[i-1])up+=sm[i]-sm[i-1];
+  for(const p of s)if(p.t!=null&&isFinite(p.t)){if(t0==null||p.t<t0)t0=p.t;if(t1==null||p.t>t1)t1=p.t}
+ }
+ $('fDist').value=(d/1000).toLocaleString('fr-FR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km';
+ if(t0!=null&&t1>t0){const m=Math.round((t1-t0)/6e4);$('fTime').value=`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`;
+  $('fSub').value=new Date(t0).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
+ else{$('fTime').value='';$('fSub').value=''}
+ $('fEle').value=segs.some(s=>s.some(p=>p.ele!=null))?Math.round(up).toLocaleString('fr-FR')+' m':'';
+ if(name)$('fTitle').value=name;
+}
+
+// ---------- géométrie ----------
+const merc=p=>[rad(p.lon),-Math.log(Math.tan(Math.PI/4+rad(p.lat)/2))];
+function dp(pts,eps){
+ if(pts.length<3||eps<=0)return pts;
+ const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const stack=[[0,pts.length-1]];
+ while(stack.length){const [a,b]=stack.pop();const [ax,ay]=pts[a],[bx,by]=pts[b];const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1;let md=0,mi=-1;
+  for(let i=a+1;i<b;i++){const d=Math.abs(dy*pts[i][0]-dx*pts[i][1]+bx*ay-by*ax)/L;if(d>md){md=d;mi=i}}
+  if(md>eps){keep[mi]=1;stack.push([a,mi],[mi,b])}}
+ return pts.filter((_,i)=>keep[i]);
+}
+function buildSvg(){
+ if(!st.segs.length)return '';
+ const P=st.segs.map(s=>s.map(merc));
+ let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
+ for(const s of P)for(const [x,y] of s){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const span=Math.max(x1-x0,y1-y0)||1e-9,k=1000/span;
+ const W=(x1-x0)*k,H=(y1-y0)*k;
+ const r=st.mk?st.w*1.25:0,pad=Math.ceil(st.w/2+r+4);
+ const S=P.map(s=>dp(s.map(([x,y])=>[(x-x0)*k+pad,(y-y0)*k+pad]),st.sm));
+ const f=n=>n.toFixed(1);
+ const d=S.map(s=>'M'+s.map(([x,y])=>f(x)+' '+f(y)).join('L')).join('');
+ const a=S[0][0],b=S[S.length-1][S[S.length-1].length-1];
+ const X=st.color==='xmas',c1=X?XR:st.color,c2=X?XG:st.color,L=Math.max(st.w*2.2,10);
+ const mk=st.mk?`<circle cx="${f(a[0])}" cy="${f(a[1])}" r="${f(r)}" fill="none" stroke="${c1}" stroke-width="${f(st.w*0.55)}"/><circle cx="${f(b[0])}" cy="${f(b[1])}" r="${f(r)}" fill="${c2}"/>`:'';
+ const dash=X?`<path d="${d}" fill="none" stroke="${XG}" stroke-width="${st.w}" stroke-dasharray="${f(L)} ${f(L)}" stroke-linejoin="round"/>`:'';
+ const vw=Math.ceil(W+2*pad),vh=Math.ceil(H+2*pad);
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}"><path d="${d}" fill="none" stroke="${c1}" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round"/>${dash}${mk}</svg>`;
+}
+// ---------- sticker (canvas) ----------
+const FONTS=[['Barlow Condensed — sport, étroite','"Barlow Condensed"',700,1],['Bebas Neue — affiche, capitales','"Bebas Neue"',400,1.08],['Anton — très grasse','Anton',400,0.92],['Oswald — classique sportive','Oswald',700,0.9],['Montserrat — moderne, large','Montserrat',800,0.72],['Archivo Black — massive','"Archivo Black"',400,0.7],['Permanent Marker — feutre','"Permanent Marker"',400,0.75],['Playfair Display — élégante','"Playfair Display"',800,0.8]];
+let FI=0;const BF='Barlow,system-ui,sans-serif';
+const tf=px=>{const f=FONTS[FI];return `${f[2]} ${Math.round(px*f[3])}px ${f[1]},Impact,sans-serif`};
+$('ft').innerHTML=FONTS.map((f,i)=>`<option value="${i}">${f[0]}</option>`).join('');
+$('ft').onchange=e=>{FI=+e.target.value;const f=FONTS[FI];(document.fonts?document.fonts.load(`${f[2]} 80px ${f[1]}`):Promise.resolve()).then(render,render)};
+function wrap(ctx,txt,max){const w=txt.split(/\s+/).filter(Boolean),L=[];let cur='';
+ for(const x of w){const t=cur?cur+' '+x:x;if(ctx.measureText(t).width>max&&cur){L.push(cur);cur=x}else cur=t}if(cur)L.push(cur);return L}
+function lum(h){const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255}
+function drawSticker(cv){
+ const W=1080,PD=56,ctx=cv.getContext('2d');
+ const on=id=>$('c'+id).checked&&$('f'+id).value.trim();
+ const title=on('Title')?$('fTitle').value.trim():'',sub=on('Sub')?$('fSub').value.trim():'';
+ const stats=[['Distance','Dist'],['Temps','Time'],['Dénivelé','Ele']].filter(([,k])=>on(k)).map(([l,k])=>[l,$('f'+k).value.trim()]);
+ // mesures
+ ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
+ let trace=null,th=0;
+ if(st.segs.length){
+  const P=st.segs.map(s=>s.map(merc));let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
+  for(const s of P)for(const [x,y] of s){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const r=st.mk?st.w*1.25:0,m=st.w/2+r+4,bw=W-2*PD-2*m,bh=820;
+  const k=Math.min(bw/((x1-x0)||1e-9),bh/((y1-y0)||1e-9));
+  const tw=(x1-x0)*k,hh=(y1-y0)*k;th=hh+2*m;
+  trace={P,x0,y0,k,ox:(W-tw)/2,m,r,eps:st.sm};
+ }
+ const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
+ const H=Math.ceil(PD+tH+(tH&&th?GAP:0)+th+(sH&&(th||tH)?GAP+8:0)+sH+PD);
+ cv.width=W;cv.height=Math.max(H,200);
+ ctx.clearRect(0,0,W,cv.height);const X=st.color==='xmas',TC=X?'#ffffff':st.color;ctx.fillStyle=ctx.strokeStyle=TC;ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ if(st.sh){ctx.shadowColor=lum(TC)>0.5?'rgba(0,0,0,.5)':'rgba(255,255,255,.6)';ctx.shadowBlur=16;ctx.shadowOffsetY=3}
+ let y=PD;
+ ctx.font=tf(104);for(const l of tl){y+=90;ctx.fillText(l,W/2,y);y+=10}
+ if(sub){ctx.font=`500 40px ${BF}`;y+=tl.length?50:36;ctx.fillText(sub,W/2,y);y+=10}
+ if(tH&&th)y+=GAP;
+ if(trace){
+  const {P,x0,y0,k,ox,m,r}=trace;
+  const S=P.map(s=>dp(s.map(([x,yy])=>[ox+(x-x0)*k,y+m+(yy-y0)*k]),trace.eps));
+  const path=()=>{ctx.beginPath();for(const s of S)s.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b))};
+  ctx.lineWidth=st.w;ctx.lineCap=ctx.lineJoin='round';
+  if(X){ctx.strokeStyle=XR;path();ctx.stroke();ctx.save();ctx.shadowColor='transparent';ctx.strokeStyle=XG;ctx.lineCap='butt';const L=Math.max(st.w*2.2,10);ctx.setLineDash([L,L]);path();ctx.stroke();ctx.restore()}
+  else{path();ctx.stroke()}
+  if(st.mk){const a=S[0][0],ls=S[S.length-1],b=ls[ls.length-1];
+   ctx.lineWidth=st.w*0.55;ctx.strokeStyle=X?XR:TC;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.stroke();
+   ctx.fillStyle=X?XG:TC;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill();ctx.fillStyle=ctx.strokeStyle=TC}
+  y+=th;
+ }
+ if(sH){
+  y+=(th||tH)?GAP+8:0;const cw=(W-2*PD)/stats.length;
+  stats.forEach(([l,v],i)=>{const cx=PD+cw*i+cw/2;
+   ctx.font=`600 32px ${BF}`;if('letterSpacing' in ctx)ctx.letterSpacing='3px';ctx.fillText(l.toUpperCase(),cx,y+30);
+   if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+   let fs=92;ctx.font=tf(fs);while(ctx.measureText(v).width>cw-16&&fs>40){fs-=4;ctx.font=tf(fs)}
+   ctx.fillText(v,cx,y+128)});
+ }
+}
+function render(){
+ $('wv').textContent=st.w;$('smv').textContent=st.sm?st.sm:'aucun';
+ for(const k of ['Title','Sub','Dist','Time','Ele'])$('f'+k).disabled=!$('c'+k).checked;
+ drawSticker($('cv'));
+}
+
+// ---------- FIT (binaire Garmin / Wahoo / Strava) ----------
+function parseFit(buf){
+ const v=new DataView(buf),u8=new Uint8Array(buf);
+ const hs=u8[0];if(String.fromCharCode(u8[8],u8[9],u8[10],u8[11])!=='.FIT')throw new Error('Fichier FIT invalide');
+ const end=Math.min(hs+v.getUint32(4,true),buf.byteLength);
+ const defs={},pts=[];let o=hs,lastT=0;const SC=180/2**31,EPOCH=631065600;
+ while(o<end){
+  const rh=u8[o++];let local,ct=null;
+  if(rh&0x80){local=(rh>>5)&3;const off=rh&0x1f;ct=lastT+((off-(lastT&0x1f))&0x1f);}
+  else if(rh&0x40){
+   local=rh&0xf;const dev=rh&0x20;o++;const le=u8[o++]===0;const g=v.getUint16(o,le);o+=2;const n=u8[o++];const f=[];
+   for(let i=0;i<n;i++){f.push({num:u8[o],size:u8[o+1]});o+=3}
+   let extra=0;if(dev){const nd=u8[o++];for(let i=0;i<nd;i++){extra+=u8[o+1];o+=3}}
+   defs[local]={g,le,f,extra};continue;
+  } else local=rh&0xf;
+  const d=defs[local];if(!d)throw new Error('Structure FIT inattendue');
+  const r={};
+  for(const f of d.f){
+   if(f.size===4){const s=v.getInt32(o,d.le),uu=v.getUint32(o,d.le);r[f.num]={s,u:uu}}
+   else if(f.size===2)r[f.num]={u:v.getUint16(o,d.le)};
+   o+=f.size;
+  }
+  o+=d.extra;
+  if(r[253]&&r[253].u!==0xFFFFFFFF)lastT=r[253].u;
+  if(d.g===20){
+   const t=ct!=null?ct:(r[253]?r[253].u:null);if(ct!=null)lastT=ct;
+   if(r[0]&&r[1]&&r[0].s!==0x7FFFFFFF&&r[1].s!==0x7FFFFFFF){
+    let ele=null;
+    if(r[78]&&r[78].u!==0xFFFFFFFF)ele=r[78].u/5-500;else if(r[2]&&r[2].u!==0xFFFF)ele=r[2].u/5-500;
+    pts.push({lat:r[0].s*SC,lon:r[1].s*SC,ele,t:t!=null?(t+EPOCH)*1000:null});
+   }
+  }
+ }
+ if(pts.length<2)throw new Error('Aucune position GPS dans ce fichier FIT');
+ return {segs:[pts],name:''};
+}
+async function decode(buf){
+ let u8=new Uint8Array(buf);
+ if(u8[0]===0x1f&&u8[1]===0x8b){ // .gz
+  if(!window.DecompressionStream)throw new Error('Décompresse d’abord le fichier .gz');
+  buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();u8=new Uint8Array(buf);
+ }
+ if(u8.length>12&&String.fromCharCode(u8[8],u8[9],u8[10],u8[11])==='.FIT')return parseFit(buf);
+ return parse(new TextDecoder().decode(buf));
+}
+
+// ---------- chargement ----------
+function load(g,fname){
+ try{st.segs=g.segs;st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
+  $('fname').textContent=fname;stats(g.segs,g.name);render();$('msg').textContent='';$('fallback').innerHTML=''}
+ catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}
+}
+async function readFile(f){if(!f)return;
+ try{load(await decode(await f.arrayBuffer()),f.name)}catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>readFile(e.target.files[0]);
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>readFile(e.dataTransfer.files[0]));
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();if(!dz.contains(e.target))readFile(e.dataTransfer.files[0])});
+
+$('w').oninput=e=>{st.w=+e.target.value;render()};
+$('sm').oninput=e=>{st.sm=+e.target.value;render()};
+$('mk').onchange=e=>{st.mk=e.target.checked;render()};
+$('sh').onchange=e=>{st.sh=e.target.checked;render()};
+for(const k of ['Title','Sub','Dist','Time','Ele']){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
+$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('bgt').textContent=d?'Aperçu sur fond clair':'Aperçu sur fond sombre'};
+
+// ---------- export ----------
+function pngBlob(){
+ return new Promise((ok,ko)=>{const c=document.createElement('canvas');drawSticker(c);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')})
+}
+async function save(kind){
+ if(!st.segs.length){$('msg').textContent='Charge d’abord un fichier GPX ou FIT.';return}
+ const name=kind==='svg'?`${st.name}-trace.svg`:`${st.name}-sticker.png`;
+ const data=kind==='svg'?buildSvg():await pngBlob();
+ const blob=typeof data==='string'?new Blob([data],{type:'image/svg+xml'}):data;
+ const file=new File([blob],name,{type:blob.type});
+ // iPhone / Android : feuille de partage -> « Enregistrer l'image »
+ const touch=matchMedia('(pointer:coarse)').matches;
+ if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file]});$('msg').textContent='';return}
+  catch(e){if(e&&e.name==='AbortError'){$('msg').textContent='Partage annulé.';return}}
+ }
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent=`${name} téléchargé.`;return}
+ catch(e){fallback(kind,data,name)}
+}
+function fallback(kind,data,name){
+ const blob=typeof data==='string'?new Blob([data],{type:'image/svg+xml'}):data;
+ const u=URL.createObjectURL(blob);
+ $('msg').textContent='Téléchargement impossible : fais un clic droit (ou un appui long) sur l’image ci-dessous, puis « Enregistrer l’image ».';
+ $('fallback').innerHTML='';const im=document.createElement('img');im.src=u;im.alt=name;$('fallback').appendChild(im);
+}
+$('dSvg').onclick=()=>save('svg');
+$('dPng').onclick=()=>save('png');
+
+// ---------- exemple fictif ----------
+(function sample(){
+ const way=[[50.846,4.352],[50.87,4.25],[50.93,4.05],[51.0,3.85],[51.05,3.72],[51.12,3.55],[51.18,3.38],[51.21,3.22],[51.215,3.05],[51.23,2.92]];
+ let pts=[],t=Date.UTC(2026,10,29,8,30);
+ for(let i=1;i<way.length;i++){const [a,b]=[way[i-1],way[i]];for(let j=0;j<30;j++){const f=j/30,w=Math.sin((i*30+j)/4)*0.006;
+  pts.push({lat:a[0]+(b[0]-a[0])*f+w,lon:a[1]+(b[1]-a[1])*f+w*0.6,ele:20+12*Math.sin((i*30+j)/9),t:(t+=36e3)})}}
+ st.segs=[pts];st.name='exemple';stats(st.segs,'');render();
+})();
+
+if(document.fonts){Promise.all([document.fonts.load('700 104px "Barlow Condensed"'),document.fonts.load('600 32px Barlow'),document.fonts.load('500 40px Barlow')]).then(render).catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
