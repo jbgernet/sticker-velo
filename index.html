@@ -396,7 +396,12 @@ $('dPng').onclick=()=>save('png');
 })();
 
 if(document.fonts){Promise.all([document.fonts.load('700 104px "Barlow Condensed"'),document.fonts.load('600 32px Barlow'),document.fonts.load('500 40px Barlow')]).then(render).catch(()=>{})}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+ // une nouvelle version vient de s'installer : on recharge une fois pour l'afficher
+ let reloaded=false;const had=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+}
 }
 </script>
 </body>
