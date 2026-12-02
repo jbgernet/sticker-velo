@@ -86,6 +86,11 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 .ph{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px}
 .prev.sq{aspect-ratio:1/1}
 [hidden]{display:none!important}
+.mini{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;width:min(40vw,240px);padding:6px;border:0;border-radius:14px;cursor:pointer;
+ background-color:#cfcfcf;background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);background-size:16px 16px;background-position:0 0,8px 8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.mini.dark{background-color:#262626;background-image:linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%),linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%)}
+.mini canvas{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain}
+@media(min-width:861px){.main>section{position:sticky;top:16px}.prev{max-height:calc(100vh - 150px)}}
 #fallback img{max-width:100%;background:#ccc;border-radius:8px;margin-top:10px}
 </style>
 </head>
@@ -109,10 +114,27 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 
 <aside class="panel">
  <div class="card">
+  <h2>Style</h2>
+  <div class="row"><label for="ft">Police du titre et des chiffres</label>
+   <select id="ft"></select></div>
+  <div class="row"><label>Couleur</label>
+   <div class="sw" id="sw"></div></div>
+  <div class="row"><label for="tc">Couleur du texte</label>
+   <select id="tc"><option value="auto">Comme la trace (Noël : rouge et vert)</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
+  <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label>
+   <input type="range" id="w" min="3" max="30" step="1" value="12"></div>
+  <div class="row"><label for="sm">Lissage : <span id="smv"></span></label>
+   <input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
+ </div>
+ <div class="card">
   <h2>Contenu du sticker</h2>
   <p class="note" style="margin:-4px 0 12px">Les valeurs sont calculées depuis le fichier ; tu peux les corriger. Décoche ce que tu ne veux pas afficher.</p>
   <div class="fld"><label for="fTitle">Titre</label><div class="ln"><input type="checkbox" id="cTitle" checked aria-label="Afficher le titre"><input type="text" id="fTitle" value="Bruxelles – Ostende"></div></div>
   <div class="fld"><label for="fSub">Sous-titre</label><div class="ln"><input type="checkbox" id="cSub" checked aria-label="Afficher le sous-titre"><input type="text" id="fSub"></div></div>
+  <div class="fld"><label for="fStart" id="lStart">Ville de départ</label><div class="ln"><input type="checkbox" id="cStart" checked aria-label="Afficher la ville de départ"><input type="text" id="fStart" placeholder="ex. Bruxelles"></div></div>
+  <div class="fld" id="rowEnd"><label for="fEnd">Ville d'arrivée</label><div class="ln"><input type="checkbox" id="cEnd" checked aria-label="Afficher la ville d'arrivée"><input type="text" id="fEnd" placeholder="ex. Ostende"></div></div>
   <div class="fld"><label for="fDist">Distance</label><div class="ln"><input type="checkbox" id="cDist" checked aria-label="Afficher la distance"><input type="text" id="fDist"></div></div>
   <div class="fld"><label for="fTime">Temps</label><div class="ln"><input type="checkbox" id="cTime" checked aria-label="Afficher le temps"><input type="text" id="fTime"></div></div>
   <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
@@ -130,21 +152,6 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <h2>Records de puissance</h2>
   <p class="note" style="margin:-4px 0 12px">Meilleure puissance moyenne de la sortie sur chaque durée. Coche celles à afficher sur la seconde image.</p>
   <div id="recList" class="rgrid"></div>
- </div>
- <div class="card">
-  <h2>Style</h2>
-  <div class="row"><label for="ft">Police du titre et des chiffres</label>
-   <select id="ft"></select></div>
-  <div class="row"><label>Couleur</label>
-   <div class="sw" id="sw"></div></div>
-  <div class="row"><label for="tc">Couleur du texte</label>
-   <select id="tc"><option value="auto">Comme la trace (Noël : rouge et vert)</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
-  <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label>
-   <input type="range" id="w" min="3" max="30" step="1" value="12"></div>
-  <div class="row"><label for="sm">Lissage : <span id="smv"></span></label>
-   <input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
  </div>
  <div class="card">
   <h2>Télécharger</h2>
@@ -172,6 +179,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  </div>
 </section>
 
+<button type="button" class="mini" id="mini" hidden aria-label="Revenir à l'aperçu"><canvas id="cvm"></canvas></button>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -216,6 +224,8 @@ function stats(segs,name){
  else{$('fTime').value='';$('fSub').value=''}
  $('fEle').value=segs.some(s=>s.some(p=>p.ele!=null))?Math.round(up).toLocaleString('fr-FR')+' m':'';
  if(name)$('fTitle').value=name;
+ const f0=segs[0][0],lseg=segs[segs.length-1],l0=lseg[lseg.length-1],loop=hav(f0,l0)<1000;
+ $('rowEnd').hidden=loop;$('lStart').textContent=loop?'Ville de départ et d’arrivée (boucle)':'Ville de départ';
  // profil de dénivelé (distance cumulée en km, altitude lissée)
  const prof=[];let cd=0;
  for(const s of segs)for(let i=0;i<s.length;i++){if(i)cd+=hav(s[i-1],s[i]);if(s[i].ele!=null)prof.push([cd/1000,s[i].ele])}
@@ -345,6 +355,9 @@ function drawSticker(cv){
  const title=on('Title')?$('fTitle').value.trim():'',sub=on('Sub')?$('fSub').value.trim():'';
  const stats=FIELDS.filter(([,k])=>on(k)).map(([l,k])=>[l,$('f'+k).value.trim()]);
  const towns=(st.towns||[]).filter(t=>t.on&&t.label.trim()).map(t=>({label:t.label.trim(),a:t.d<1.2?t.near:{lat:t.lat,lon:t.lon}}));
+ if(st.segs.length){const f=st.segs[0][0],l=st.segs[st.segs.length-1],e=l[l.length-1];
+  if(on('Start'))towns.unshift({label:$('fStart').value.trim(),a:f,se:1});
+  if(on('End'))towns.push({label:$('fEnd').value.trim(),a:e,se:1})}
  ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
  let trace=null,th=0;
  if(st.segs.length){
@@ -376,12 +389,25 @@ function drawSticker(cv){
    ctx.lineWidth=st.w*0.55;ctx.strokeStyle=X?XR:TC;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.stroke();
    ctx.fillStyle=X?XG:TC;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill()}
   // villes : point + nom, à droite du point sauf s'il manque de place
-  towns.forEach((t,i)=>{const [px,py]=pj(TA[i]),rr=Math.max(st.w*0.7,10),dc=X?XG:TC;
-   ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fillStyle=dc;ctx.fill();
-   ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore();
-   ctx.font=`600 38px ${BF}`;const lw=ctx.measureText(t.label).width;
-   let lx=px+rr+12+lw<=W-16?px+rr+12:px-rr-12-lw;lx=Math.max(16,Math.min(lx,W-16-lw));
-   ctx.textAlign='left';ink(X?XR:TC);ctx.fillText(t.label,lx,py+13);ctx.textAlign='center'});
+  const SP=S.flat();
+  towns.forEach((t,i)=>{const [px,py]=pj(TA[i]),dc=X?XG:TC;let rr=Math.max(st.w*0.7,10);
+   if(t.se&&st.mk)rr=r+st.w*0.3; // départ/arrivée : le marqueur existe déjà
+   else{ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fillStyle=dc;ctx.fill();
+    ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore()}
+   ctx.font=t.se?`700 42px ${BF}`:`600 38px ${BF}`;const lw=ctx.measureText(t.label).width,fh=t.se?30:27;
+   // direction locale de la trace au point, pour poser le nom du côté libre
+   let j=0,dd=1e18;for(let q=0;q<SP.length;q++){const dx=SP[q][0]-px,dy=SP[q][1]-py,d=dx*dx+dy*dy;if(d<dd){dd=d;j=q}}
+   const onTrace=Math.sqrt(dd)<rr*3,K=Math.min(6,SP.length-1);
+   const A=SP[Math.max(0,j-K)],B=SP[Math.min(SP.length-1,j+K)];let vx=B[0]-A[0],vy=B[1]-A[1];
+   if(t.se&&j>SP.length/2){vx=-vx;vy=-vy} // arrivée : vecteur vers l'intérieur de la trace
+   let lx,ly,mode='side',side=1;
+   if(t.se){if(Math.abs(vx)>=Math.abs(vy)*0.6)side=vx>0?-1:1}
+   else if(onTrace&&Math.abs(vx)>=Math.abs(vy))mode='above';
+   if(mode==='side'){const R_=px+rr+12,L_=px-rr-12-lw;lx=side>0?R_:L_;ly=py+fh/2;
+    if(lx<16||lx+lw>W-16){if(t.se)mode='above';else lx=side>0?L_:R_}} // pas la place du côté libre : au-dessus
+   if(mode==='above'){lx=px-lw/2;ly=py-rr-14;if(ly-fh<4)ly=py+rr+fh+14}
+   lx=Math.max(16,Math.min(lx,W-16-lw));
+   ctx.textAlign='left';ink(X?XR:TC);ctx.fillText(t.label,lx,ly);ctx.textAlign='center'});
   y+=th}
  if(pH){next();drawProf(ctx,PD,y,W-2*PD,pH-8,TC,X);y+=pH}
  if(sH){const f0=first;next();if(!f0)y+=8;const cw=(W-2*PD)/stats.length;
@@ -422,10 +448,13 @@ function drawRec(cv){
   ctx.textAlign='right';ctx.font=tf(62);ink(pal(i+1));ctx.fillText(Math.round(r.w).toLocaleString('fr-FR')+' W',vx,cy+66)});
  ctx.textAlign='center';
 }
+const KEYS=['Title','Sub','Start','End','Dist','Time','Ele','Pow'];
+function miniDraw(){const a=$('cv'),m=$('cvm');m.width=a.width/3;m.height=a.height/3;const c=m.getContext('2d');c.clearRect(0,0,m.width,m.height);c.drawImage(a,0,0,m.width,m.height)}
 function render(){
  $('wv').textContent=st.w;$('smv').textContent=st.sm?st.sm:'aucun';
- for(const k of ['Title','Sub','Dist','Time','Ele','Pow'])$('f'+k).disabled=!$('c'+k).checked;
+ for(const k of KEYS)$('f'+k).disabled=!$('c'+k).checked;
  drawSticker($('cv'));if(!$('recWrap').hidden)drawRec($('cv2'));
+ if(!$('mini').hidden)miniDraw();
 }
 
 // ---------- FIT (binaire Garmin / Wahoo / Strava) ----------
@@ -499,8 +528,8 @@ $('mk').onchange=e=>{st.mk=e.target.checked;render()};
 $('sh').onchange=e=>{st.sh=e.target.checked;render()};
 $('tc').onchange=e=>{st.tc=e.target.value;render()};
 $('cProf').addEventListener('change',render);
-for(const k of ['Title','Sub','Dist','Time','Ele','Pow']){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
-$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('prev2').classList.toggle('dark',d);$('bgt').textContent=d?'Aperçu sur fond clair':'Aperçu sur fond sombre'};
+for(const k of KEYS){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
+$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('mini').classList.toggle('dark',d);$('prev2').classList.toggle('dark',d);$('bgt').textContent=d?'Aperçu sur fond clair':'Aperçu sur fond sombre'};
 
 // ---------- export ----------
 function pngBlob(kind){
@@ -531,6 +560,9 @@ function fallback(kind,data,name){
 $('dSvg').onclick=()=>save('svg');
 $('dPng').onclick=()=>save('png');
 $('dRec').onclick=()=>save('rec');
+// aperçu flottant : visible quand l'aperçu principal sort de l'écran
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{const off=!es[0].isIntersecting;$('mini').hidden=!off;if(off)miniDraw()},{threshold:0.15});io.observe($('prev'))}
+$('mini').onclick=()=>$('prev').scrollIntoView({behavior:'smooth',block:'center'});
 
 // ---------- exemple fictif ----------
 (function sample(){
