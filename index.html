@@ -78,6 +78,14 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 .how h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
 .how ol{margin:0;padding-left:1.2em;max-width:70ch}
 .how li{margin-bottom:6px}
+.tlist{display:grid;gap:8px;margin-top:12px;max-height:380px;overflow:auto}
+.tlist .ln small{flex:none;width:74px;text-align:right;color:var(--soft);font-size:13px;line-height:1.2}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px}
+.rgrid .chk{min-height:40px;font-size:15px}.rgrid .chk span{color:var(--soft)}
+.rgrid .chk:has(input:disabled){opacity:.45}
+.ph{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px}
+.prev.sq{aspect-ratio:1/1}
+[hidden]{display:none!important}
 #fallback img{max-width:100%;background:#ccc;border-radius:8px;margin-top:10px}
 </style>
 </head>
@@ -96,6 +104,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  </div>
  <div class="prev" id="prev"><canvas id="cv" aria-label="Aperçu du sticker"></canvas></div>
  <p class="note">Le damier représente la transparence. <button class="btn" id="bgt" style="min-height:36px;padding:0 10px;font-size:14px;margin-left:6px">Aperçu sur fond sombre</button></p>
+ <div id="recWrap" hidden><h2 class="ph">Image des records de puissance</h2><div class="prev sq" id="prev2"><canvas id="cv2" aria-label="Aperçu des records de puissance"></canvas></div></div>
 </section>
 
 <aside class="panel">
@@ -107,6 +116,19 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="fld"><label for="fDist">Distance</label><div class="ln"><input type="checkbox" id="cDist" checked aria-label="Afficher la distance"><input type="text" id="fDist"></div></div>
   <div class="fld"><label for="fTime">Temps</label><div class="ln"><input type="checkbox" id="cTime" checked aria-label="Afficher le temps"><input type="text" id="fTime"></div></div>
   <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
+  <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div></div>
+  <div class="row" id="rowProf"><label class="chk"><input type="checkbox" id="cProf" checked> Profil de dénivelé sous la trace</label></div>
+ </div>
+ <div class="card">
+  <h2>Villes sur le parcours</h2>
+  <p class="note" style="margin:-4px 0 12px">Cherche dans OpenStreetMap les villes traversées ou situées à moins de 3 km de la trace. Seul le rectangle de la zone est envoyé, pas ta trace. Le nom est modifiable.</p>
+  <div class="acts" style="align-items:center"><button class="btn" id="tSearch">Chercher les villes</button><label class="chk" style="margin:0"><input type="checkbox" id="tVil"> Inclure les villages</label></div>
+  <div id="tList" class="tlist"></div>
+ </div>
+ <div class="card" id="recCard" hidden>
+  <h2>Records de puissance</h2>
+  <p class="note" style="margin:-4px 0 12px">Meilleure puissance moyenne de la sortie sur chaque durée. Coche celles à afficher sur la seconde image.</p>
+  <div id="recList" class="rgrid"></div>
  </div>
  <div class="card">
   <h2>Style</h2>
@@ -127,6 +149,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <h2>Télécharger</h2>
   <div class="acts">
    <button class="btn pri" id="dPng">Sticker PNG (Instagram)</button>
+   <button class="btn pri" id="dRec" hidden>Records PNG</button>
    <button class="btn" id="dSvg">Trace seule en SVG (Canva)</button>
   </div>
   <p class="msg" id="msg"></p>
@@ -167,13 +190,14 @@ function hav(a,b){const dl=rad(b.lat-a.lat),dn=rad(b.lon-a.lon);const h=Math.sin
 function parse(txt){
  const x=new DOMParser().parseFromString(txt,'application/xml');
  if(x.querySelector('parsererror'))throw new Error('Fichier illisible');
- const pt=n=>({lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:n.querySelector('ele')?+n.querySelector('ele').textContent:null,t:n.querySelector('time')?Date.parse(n.querySelector('time').textContent):null});
+ const pt=n=>{const pe=[...n.getElementsByTagName('*')].find(e=>/^(power|powerinwatts|watts)$/i.test(e.localName));
+  return {lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:n.querySelector('ele')?+n.querySelector('ele').textContent:null,t:n.querySelector('time')?Date.parse(n.querySelector('time').textContent):null,pw:pe&&pe.textContent.trim()!==''&&isFinite(+pe.textContent)?+pe.textContent:null}};
  let segs=[...x.querySelectorAll('trkseg')].map(s=>[...s.querySelectorAll('trkpt')].map(pt));
  if(!segs.some(s=>s.length))segs=[...x.querySelectorAll('rte')].map(r=>[...r.querySelectorAll('rtept')].map(pt));
  segs=segs.map(s=>s.filter(p=>isFinite(p.lat)&&isFinite(p.lon))).filter(s=>s.length>1);
  if(!segs.length)throw new Error('Aucun point de trace trouvé');
  const nm=x.querySelector('trk > name, rte > name, metadata > name');
- return {segs,name:nm?nm.textContent.trim():''};
+ return {segs,name:nm?nm.textContent.trim():'',pwr:segs.flat().filter(p=>p.pw!=null&&p.t!=null).map(p=>[p.t,p.pw])};
 }
 function stats(segs,name){
  let d=0,up=0,t0=null,t1=null;
@@ -191,7 +215,75 @@ function stats(segs,name){
  else{$('fTime').value='';$('fSub').value=''}
  $('fEle').value=segs.some(s=>s.some(p=>p.ele!=null))?Math.round(up).toLocaleString('fr-FR')+' m':'';
  if(name)$('fTitle').value=name;
+ // profil de dénivelé (distance cumulée en km, altitude lissée)
+ const prof=[];let cd=0;
+ for(const s of segs)for(let i=0;i<s.length;i++){if(i)cd+=hav(s[i-1],s[i]);if(s[i].ele!=null)prof.push([cd/1000,s[i].ele])}
+ st.prof=prof.map((q,i)=>{const a=prof.slice(Math.max(0,i-3),i+4);return [q[0],a.reduce((x,y)=>x+y[1],0)/a.length]});
+ $('rowProf').hidden=st.prof.length<2;
+ // puissance
+ const ps=powerSeries(st.pwr||[]);st.ps=ps;
+ $('rowPow').hidden=!ps;if(ps)$('fPow').value=Math.round(ps.avg).toLocaleString('fr-FR')+' W';
+ st.rec=ps?DURS.map(([d,l])=>{const prev=(st.rec||[]).find(r=>r.d===d);return {d,l,w:best(ps.s,d),on:prev?prev.on:DEF.has(d)}}):null;
+ recUI();
 }
+// ---------- puissance ----------
+const DURS=[[3,'3 s'],[5,'5 s'],[10,'10 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min'],[600,'10 min'],[1200,'20 min'],[1800,'30 min'],[3600,'1 h'],[7200,'2 h']];
+const DEF=new Set([3,5,30,60,120,300,600,1800,3600]);
+// série à 1 point par seconde ; trou > 60 s = pause (compté à 0 W pour les records, exclu de la moyenne)
+function powerSeries(pw){
+ pw=pw.filter(p=>isFinite(p[0])&&isFinite(p[1])).sort((a,b)=>a[0]-b[0]);
+ if(pw.length<10)return null;
+ const s=[];let sum=0,n=0;
+ for(let i=0;i<pw.length;i++){
+  const w=pw[i][1],dt=i+1<pw.length?Math.round((pw[i+1][0]-pw[i][0])/1000):1;if(dt<=0)continue;
+  if(dt<=60){for(let k=0;k<dt;k++)s.push(w);sum+=w*dt;n+=dt}
+  else{s.push(w);sum+=w;n++;for(let k=1;k<Math.min(dt,21600);k++)s.push(0)}
+ }
+ return n?{s,avg:sum/n}:null;
+}
+function best(s,d){if(s.length<d)return null;let acc=0,m=0;for(let i=0;i<s.length;i++){acc+=s[i];if(i>=d)acc-=s[i-d];if(i>=d-1&&acc>m)m=acc}return m/d}
+function recUI(){
+ const show=!!(st.rec&&st.rec.some(r=>r.w!=null));
+ $('recCard').hidden=!show;$('recWrap').hidden=!show;$('dRec').hidden=!show;
+ if(!show){$('recList').innerHTML='';return}
+ $('recList').innerHTML=st.rec.map((r,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" ${r.on&&r.w!=null?'checked':''} ${r.w==null?'disabled':''}> ${r.l} <span>${r.w==null?'—':Math.round(r.w)+' W'}</span></label>`).join('');
+}
+$('recList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){st.rec[+i].on=e.target.checked;render()}});
+// ---------- villes (OpenStreetMap / Overpass) ----------
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function searchTowns(){
+ if(!st.segs.length)return;
+ const all=st.segs.flat();let s1=90,n1=-90,w1=180,e1=-180;
+ for(const p of all){s1=Math.min(s1,p.lat);n1=Math.max(n1,p.lat);w1=Math.min(w1,p.lon);e1=Math.max(e1,p.lon)}
+ s1-=.03;n1+=.03;w1-=.045;e1+=.045;
+ const types=$('tVil').checked?'city|town|village':'city|town';
+ const q=`[out:json][timeout:25];node["place"~"^(${types})$"]["name"](${s1.toFixed(4)},${w1.toFixed(4)},${n1.toFixed(4)},${e1.toFixed(4)});out;`;
+ $('tList').textContent='Recherche en cours…';$('tSearch').disabled=true;
+ let js=null;
+ for(const ep of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+  try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){js=await r.json();break}}catch(e){}
+ }
+ $('tSearch').disabled=false;
+ if(!js){$('tList').textContent='Recherche impossible (pas de réseau ou service OpenStreetMap saturé). Réessaie dans un moment.';return}
+ const step=Math.max(1,Math.floor(all.length/4000)),tp=all.filter((_,i)=>i%step===0);
+ const kx=111.32*Math.cos(rad((s1+n1)/2)),ky=110.57,found=[];
+ for(const el of js.elements||[]){
+  if(!el.tags||!isFinite(el.lat))continue;let bd=1e18,bi=0;
+  for(let i=0;i<tp.length;i++){const dx=(el.lon-tp[i].lon)*kx,dy=(el.lat-tp[i].lat)*ky,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
+  const d=Math.sqrt(bd);if(d>3)continue;
+  found.push({label:el.tags['name:fr']||el.tags.name,lat:el.lat,lon:el.lon,d,near:tp[bi],ord:bi,place:el.tags.place,pop:+el.tags.population||0});
+ }
+ found.sort((a,b)=>a.ord-b.ord);
+ const big=found.filter(t=>t.place==='city').sort((a,b)=>b.pop-a.pop).slice(0,5);
+ for(const t of found)t.on=big.includes(t);
+ st.towns=found;townsUI();render();
+}
+function townsUI(){
+ $('tList').innerHTML=st.towns.length?st.towns.map((t,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${t.on?'checked':''} aria-label="Afficher ${esc(t.label)}"><input type="text" data-i="${i}" value="${esc(t.label)}" aria-label="Nom affiché"><small>${t.d<1.2?'traversée':'à '+t.d.toFixed(1).replace('.',',')+' km'}</small></div>`).join(''):'Aucune ville trouvée à moins de 3 km de la trace.';
+}
+$('tSearch').onclick=searchTowns;
+$('tList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='checkbox'){st.towns[+i].on=e.target.checked;render()}});
+$('tList').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='text'){st.towns[+i].label=e.target.value;render()}});
 
 // ---------- géométrie ----------
 const merc=p=>[rad(p.lon),-Math.log(Math.tan(Math.PI/4+rad(p.lat)/2))];
@@ -230,60 +322,104 @@ $('ft').onchange=e=>{FI=+e.target.value;const f=FONTS[FI];(document.fonts?docume
 function wrap(ctx,txt,max){const w=txt.split(/\s+/).filter(Boolean),L=[];let cur='';
  for(const x of w){const t=cur?cur+' '+x:x;if(ctx.measureText(t).width>max&&cur){L.push(cur);cur=x}else cur=t}if(cur)L.push(cur);return L}
 function lum(h){const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255}
-function drawSticker(cv){
- const W=1080,PD=56,ctx=cv.getContext('2d');
- const on=id=>$('c'+id).checked&&$('f'+id).value.trim();
- const title=on('Title')?$('fTitle').value.trim():'',sub=on('Sub')?$('fSub').value.trim():'';
- const stats=[['Distance','Dist'],['Temps','Time'],['Dénivelé','Ele']].filter(([,k])=>on(k)).map(([l,k])=>[l,$('f'+k).value.trim()]);
- // mesures
- ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
- let trace=null,th=0;
- if(st.segs.length){
-  const P=st.segs.map(s=>s.map(merc));let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
-  for(const s of P)for(const [x,y] of s){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  const r=st.mk?st.w*1.25:0,m=st.w/2+r+4,bw=W-2*PD-2*m,bh=820;
-  const k=Math.min(bw/((x1-x0)||1e-9),bh/((y1-y0)||1e-9));
-  const tw=(x1-x0)*k,hh=(y1-y0)*k;th=hh+2*m;
-  trace={P,x0,y0,k,ox:(W-tw)/2,m,r,eps:st.sm};
- }
- const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
- const H=Math.ceil(PD+tH+(tH&&th?GAP:0)+th+(sH&&(th||tH)?GAP+8:0)+sH+PD);
- cv.width=W;cv.height=Math.max(H,200);
- ctx.clearRect(0,0,W,cv.height);const X=st.color==='xmas',A=st.tc==='auto',TC=A?(X?XR:st.color):st.tc;
- // couleur de chaque texte : en Noël « auto », alternance rouge / vert
+function sty(ctx){
+ const X=st.color==='xmas',A=st.tc==='auto',TC=A?(X?XR:st.color):st.tc;
  const pal=i=>A&&X?(i%2?XG:XR):TC;
  const ink=c=>{ctx.fillStyle=c;if(st.sh)ctx.shadowColor=lum(c)>0.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.85)'};
  ctx.fillStyle=ctx.strokeStyle=TC;ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
  if(st.sh){ctx.shadowColor=lum(TC)>0.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.85)';ctx.shadowBlur=X?20:16;ctx.shadowOffsetY=3}
- let y=PD;
- ctx.font=tf(104);ink(pal(0));for(const l of tl){y+=90;ctx.fillText(l,W/2,y);y+=10}
- if(sub){ctx.font=`500 40px ${BF}`;ink(pal(1));y+=tl.length?50:36;ctx.fillText(sub,W/2,y);y+=10}
- if(tH&&th)y+=GAP;
- if(trace){
-  const {P,x0,y0,k,ox,m,r}=trace;
-  const S=P.map(s=>dp(s.map(([x,yy])=>[ox+(x-x0)*k,y+m+(yy-y0)*k]),trace.eps));
+ return {X,TC,pal,ink};
+}
+const FIELDS=[['Distance','Dist'],['Temps','Time'],['Dénivelé','Ele'],['Puissance','Pow']];
+const ls=(ctx,v)=>{if('letterSpacing' in ctx)ctx.letterSpacing=v};
+function drawSticker(cv){
+ const W=1080,PD=56,ctx=cv.getContext('2d');
+ const on=id=>$('c'+id).checked&&$('f'+id).value.trim()&&!$('c'+id).closest('[hidden]');
+ const title=on('Title')?$('fTitle').value.trim():'',sub=on('Sub')?$('fSub').value.trim():'';
+ const stats=FIELDS.filter(([,k])=>on(k)).map(([l,k])=>[l,$('f'+k).value.trim()]);
+ const towns=(st.towns||[]).filter(t=>t.on&&t.label.trim()).map(t=>({label:t.label.trim(),a:t.d<1.2?t.near:{lat:t.lat,lon:t.lon}}));
+ ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
+ let trace=null,th=0;
+ if(st.segs.length){
+  const P=st.segs.map(s=>s.map(merc)),TA=towns.map(t=>merc(t.a));let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
+  for(const [x,y] of [...P.flat(),...TA]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const r=st.mk?st.w*1.25:0,m=Math.max(st.w/2+r+4,towns.length?24:0),bw=W-2*PD-2*m,bh=towns.length?760:820;
+  const k=Math.min(bw/((x1-x0)||1e-9),bh/((y1-y0)||1e-9));
+  const tw=(x1-x0)*k,hh=(y1-y0)*k;th=hh+2*m;
+  trace={P,TA,x0,y0,k,ox:(W-tw)/2,m,r,eps:st.sm};
+ }
+ const pH=$('cProf').checked&&!$('rowProf').hidden&&st.prof&&st.prof.length>1?200:0;
+ const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
+ const blocks=[tH,th,pH,sH].filter(Boolean);
+ const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0));
+ cv.width=W;cv.height=Math.max(H,200);ctx.clearRect(0,0,W,cv.height);
+ const {X,TC,pal,ink}=sty(ctx);
+ let y=PD,first=true;const next=()=>{if(!first)y+=GAP;first=false};
+ if(tH){next();
+  ctx.font=tf(104);ink(pal(0));for(const l of tl){y+=90;ctx.fillText(l,W/2,y);y+=10}
+  if(sub){ctx.font=`500 40px ${BF}`;ink(pal(1));y+=tl.length?50:34;ctx.fillText(sub,W/2,y);y+=10}}
+ if(trace){next();
+  const {P,TA,x0,y0,k,ox,m,r}=trace,pj=([x,yy])=>[ox+(x-x0)*k,y+m+(yy-y0)*k];
+  const S=P.map(s=>dp(s.map(pj),trace.eps));
   const path=()=>{ctx.beginPath();for(const s of S)s.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b))};
-  ctx.lineWidth=st.w;ctx.lineCap=ctx.lineJoin='round';
+  ctx.lineWidth=st.w;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=TC;
   if(X){ctx.strokeStyle=XR;path();ctx.stroke();ctx.save();ctx.shadowColor='transparent';ctx.strokeStyle=XG;ctx.lineCap='butt';const L=Math.max(st.w*2.2,10);ctx.setLineDash([L,L]);path();ctx.stroke();ctx.restore()}
   else{path();ctx.stroke()}
-  if(st.mk){const a=S[0][0],ls=S[S.length-1],b=ls[ls.length-1];
+  if(st.mk){const a=S[0][0],l2=S[S.length-1],b=l2[l2.length-1];
    ctx.lineWidth=st.w*0.55;ctx.strokeStyle=X?XR:TC;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.stroke();
-   ctx.fillStyle=X?XG:TC;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill();ctx.fillStyle=ctx.strokeStyle=TC}
-  y+=th;
- }
- if(sH){
-  y+=(th||tH)?GAP+8:0;const cw=(W-2*PD)/stats.length;
+   ctx.fillStyle=X?XG:TC;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill()}
+  // villes : point + nom, à droite du point sauf s'il manque de place
+  towns.forEach((t,i)=>{const [px,py]=pj(TA[i]),rr=Math.max(st.w*0.7,10),dc=X?XG:TC;
+   ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fillStyle=dc;ctx.fill();
+   ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore();
+   ctx.font=`600 38px ${BF}`;const lw=ctx.measureText(t.label).width;
+   let lx=px+rr+12+lw<=W-16?px+rr+12:px-rr-12-lw;lx=Math.max(16,Math.min(lx,W-16-lw));
+   ctx.textAlign='left';ink(X?XR:TC);ctx.fillText(t.label,lx,py+13);ctx.textAlign='center'});
+  y+=th}
+ if(pH){next();drawProf(ctx,PD,y,W-2*PD,pH-8,TC,X);y+=pH}
+ if(sH){const f0=first;next();if(!f0)y+=8;const cw=(W-2*PD)/stats.length;
+  // même taille pour tous les chiffres : la plus grande qui laisse tenir chacun dans sa colonne
+  let fs=92;ctx.font=tf(fs);while(stats.some(([,v])=>ctx.measureText(v).width>cw-16)&&fs>40){fs-=4;ctx.font=tf(fs)}
   stats.forEach(([l,v],i)=>{const cx=PD+cw*i+cw/2;
-   ctx.font=`600 32px ${BF}`;ink(pal(i+1));if('letterSpacing' in ctx)ctx.letterSpacing='3px';ctx.fillText(l.toUpperCase(),cx,y+30);
-   if('letterSpacing' in ctx)ctx.letterSpacing='0px';
-   let fs=92;ctx.font=tf(fs);while(ctx.measureText(v).width>cw-16&&fs>40){fs-=4;ctx.font=tf(fs)}
-   ink(pal(i));ctx.fillText(v,cx,y+128)});
- }
+   let ls0=3,lf=32;ctx.font=`600 ${lf}px ${BF}`;ls(ctx,ls0+'px');while(ctx.measureText(l.toUpperCase()).width>cw-12&&lf>22){lf-=2;ctx.font=`600 ${lf}px ${BF}`}
+   ink(pal(i+1));ctx.fillText(l.toUpperCase(),cx,y+30);ls(ctx,'0px');
+   ctx.font=tf(fs);ink(pal(i));ctx.fillText(v,cx,y+128)})}
+}
+function drawProf(ctx,x,y,w,h,c,X){
+ const p=st.prof,D=p[p.length-1][0]||1;let mn=1/0,mx=-1/0;for(const q of p){mn=Math.min(mn,q[1]);mx=Math.max(mx,q[1])}
+ const rg=Math.max(mx-mn,60),base=mn-rg*0.08,sc=h/(rg*1.1);
+ const stp=Math.max(1,Math.floor(p.length/500)),pts=p.filter((_,i)=>i%stp===0);pts.push(p[p.length-1]);
+ const PX=d=>x+d/D*w,PY=e=>y+h-(e-base)*sc;
+ ctx.save();ctx.shadowColor='transparent';ctx.beginPath();ctx.moveTo(PX(0),y+h);pts.forEach(q=>ctx.lineTo(PX(q[0]),PY(q[1])));ctx.lineTo(PX(D),y+h);ctx.closePath();
+ ctx.globalAlpha=0.3;ctx.fillStyle=X?XG:c;ctx.fill();ctx.restore();
+ ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(PX(q[0]),PY(q[1])):ctx.moveTo(PX(q[0]),PY(q[1])));
+ ctx.lineWidth=5;ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle=X?XR:c;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineWidth=2;ctx.stroke();
+}
+function drawRec(cv){
+ const W=1080,PD=56,RH=92,ctx=cv.getContext('2d');
+ const rows=(st.rec||[]).filter(r=>r.on&&r.w!=null);
+ const title=$('cTitle').checked?$('fTitle').value.trim():'';
+ ctx.font=tf(88);const tl=title?wrap(ctx,title,W-2*PD):[];
+ const H=2*PD+tl.length*86+100+Math.max(rows.length,1)*RH;
+ cv.width=W;cv.height=H;ctx.clearRect(0,0,W,H);
+ const {X,TC,pal,ink}=sty(ctx);let y=PD;
+ ctx.font=tf(88);ink(pal(0));for(const l of tl){y+=76;ctx.fillText(l,W/2,y);y+=10}
+ ctx.font=`600 36px ${BF}`;ls(ctx,'4px');ink(pal(1));y+=52;ctx.fillText('RECORDS DE PUISSANCE',W/2,y);ls(ctx,'0px');y+=48;
+ if(!rows.length){ctx.font=`500 36px ${BF}`;ctx.fillText('Aucune durée cochée',W/2,y+56);return}
+ const mx=Math.max(...rows.map(r=>r.w)),bx=PD+200,vx=W-PD,bw=vx-240-bx;
+ rows.forEach((r,i)=>{const cy=y+i*RH,c=X?(i%2?XG:XR):TC;
+  ctx.textAlign='left';ctx.font=tf(56);ink(pal(i));ctx.fillText(r.l,PD,cy+64);
+  ctx.save();ctx.shadowColor='transparent';ctx.globalAlpha=.9;ctx.fillStyle=c;const L=Math.max(40,bw*r.w/mx);
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,cy+28,L,40,20);else ctx.rect(bx,cy+28,L,40);ctx.fill();ctx.restore();
+  ctx.textAlign='right';ctx.font=tf(62);ink(pal(i+1));ctx.fillText(Math.round(r.w).toLocaleString('fr-FR')+' W',vx,cy+66)});
+ ctx.textAlign='center';
 }
 function render(){
  $('wv').textContent=st.w;$('smv').textContent=st.sm?st.sm:'aucun';
- for(const k of ['Title','Sub','Dist','Time','Ele'])$('f'+k).disabled=!$('c'+k).checked;
- drawSticker($('cv'));
+ for(const k of ['Title','Sub','Dist','Time','Ele','Pow'])$('f'+k).disabled=!$('c'+k).checked;
+ drawSticker($('cv'));if(!$('recWrap').hidden)drawRec($('cv2'));
 }
 
 // ---------- FIT (binaire Garmin / Wahoo / Strava) ----------
@@ -291,7 +427,7 @@ function parseFit(buf){
  const v=new DataView(buf),u8=new Uint8Array(buf);
  const hs=u8[0];if(String.fromCharCode(u8[8],u8[9],u8[10],u8[11])!=='.FIT')throw new Error('Fichier FIT invalide');
  const end=Math.min(hs+v.getUint32(4,true),buf.byteLength);
- const defs={},pts=[];let o=hs,lastT=0;const SC=180/2**31,EPOCH=631065600;
+ const defs={},pts=[],pwr=[];let o=hs,lastT=0;const SC=180/2**31,EPOCH=631065600;
  while(o<end){
   const rh=u8[o++];let local,ct=null;
   if(rh&0x80){local=(rh>>5)&3;const off=rh&0x1f;ct=lastT+((off-(lastT&0x1f))&0x1f);}
@@ -312,15 +448,17 @@ function parseFit(buf){
   if(r[253]&&r[253].u!==0xFFFFFFFF)lastT=r[253].u;
   if(d.g===20){
    const t=ct!=null?ct:(r[253]?r[253].u:null);if(ct!=null)lastT=ct;
+   const pw=r[7]&&r[7].u!==0xFFFF?r[7].u:null;
+   if(pw!=null&&t!=null)pwr.push([(t+EPOCH)*1000,pw]);
    if(r[0]&&r[1]&&r[0].s!==0x7FFFFFFF&&r[1].s!==0x7FFFFFFF){
     let ele=null;
     if(r[78]&&r[78].u!==0xFFFFFFFF)ele=r[78].u/5-500;else if(r[2]&&r[2].u!==0xFFFF)ele=r[2].u/5-500;
-    pts.push({lat:r[0].s*SC,lon:r[1].s*SC,ele,t:t!=null?(t+EPOCH)*1000:null});
+    pts.push({lat:r[0].s*SC,lon:r[1].s*SC,ele,pw,t:t!=null?(t+EPOCH)*1000:null});
    }
   }
  }
  if(pts.length<2)throw new Error('Aucune position GPS dans ce fichier FIT');
- return {segs:[pts],name:''};
+ return {segs:[pts],name:'',pwr};
 }
 async function decode(buf){
  let u8=new Uint8Array(buf);
@@ -334,7 +472,7 @@ async function decode(buf){
 
 // ---------- chargement ----------
 function load(g,fname){
- try{st.segs=g.segs;st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
+ try{st.segs=g.segs;st.pwr=g.pwr||[];st.towns=[];$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
   $('fname').textContent=fname;stats(g.segs,g.name);render();$('msg').textContent='';$('fallback').innerHTML=''}
  catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}
 }
@@ -354,17 +492,18 @@ $('sm').oninput=e=>{st.sm=+e.target.value;render()};
 $('mk').onchange=e=>{st.mk=e.target.checked;render()};
 $('sh').onchange=e=>{st.sh=e.target.checked;render()};
 $('tc').onchange=e=>{st.tc=e.target.value;render()};
-for(const k of ['Title','Sub','Dist','Time','Ele']){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
-$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('bgt').textContent=d?'Aperçu sur fond clair':'Aperçu sur fond sombre'};
+$('cProf').addEventListener('change',render);
+for(const k of ['Title','Sub','Dist','Time','Ele','Pow']){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
+$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('prev2').classList.toggle('dark',d);$('bgt').textContent=d?'Aperçu sur fond clair':'Aperçu sur fond sombre'};
 
 // ---------- export ----------
-function pngBlob(){
- return new Promise((ok,ko)=>{const c=document.createElement('canvas');drawSticker(c);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')})
+function pngBlob(kind){
+ return new Promise((ok,ko)=>{const c=document.createElement('canvas');(kind==='rec'?drawRec:drawSticker)(c);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')})
 }
 async function save(kind){
  if(!st.segs.length){$('msg').textContent='Charge d’abord un fichier GPX ou FIT.';return}
- const name=kind==='svg'?`${st.name}-trace.svg`:`${st.name}-sticker.png`;
- const data=kind==='svg'?buildSvg():await pngBlob();
+ const name=kind==='svg'?`${st.name}-trace.svg`:kind==='rec'?`${st.name}-records.png`:`${st.name}-sticker.png`;
+ const data=kind==='svg'?buildSvg():await pngBlob(kind);
  const blob=typeof data==='string'?new Blob([data],{type:'image/svg+xml'}):data;
  const file=new File([blob],name,{type:blob.type});
  // iPhone / Android : feuille de partage -> « Enregistrer l'image »
@@ -385,14 +524,15 @@ function fallback(kind,data,name){
 }
 $('dSvg').onclick=()=>save('svg');
 $('dPng').onclick=()=>save('png');
+$('dRec').onclick=()=>save('rec');
 
 // ---------- exemple fictif ----------
 (function sample(){
  const way=[[50.846,4.352],[50.87,4.25],[50.93,4.05],[51.0,3.85],[51.05,3.72],[51.12,3.55],[51.18,3.38],[51.21,3.22],[51.215,3.05],[51.23,2.92]];
  let pts=[],t=Date.UTC(2026,10,29,8,30);
  for(let i=1;i<way.length;i++){const [a,b]=[way[i-1],way[i]];for(let j=0;j<30;j++){const f=j/30,w=Math.sin((i*30+j)/4)*0.006;
-  pts.push({lat:a[0]+(b[0]-a[0])*f+w,lon:a[1]+(b[1]-a[1])*f+w*0.6,ele:20+12*Math.sin((i*30+j)/9),t:(t+=36e3)})}}
- st.segs=[pts];st.name='exemple';stats(st.segs,'');render();
+  const q=i*30+j;pts.push({lat:a[0]+(b[0]-a[0])*f+w,lon:a[1]+(b[1]-a[1])*f+w*0.6,ele:20+12*Math.sin(q/9)+(q>130&&q<170?40*Math.sin((q-130)/40*Math.PI):0),pw:Math.max(0,Math.round(195+55*Math.sin(q/7)+35*Math.sin(q/2.3))),t:(t+=36e3)})}}
+ st.segs=[pts];st.pwr=pts.map(p=>[p.t,p.pw]);st.name='exemple';stats(st.segs,'');render();
 })();
 
 if(document.fonts){Promise.all([document.fonts.load('700 104px "Barlow Condensed"'),document.fonts.load('600 32px Barlow'),document.fonts.load('500 40px Barlow')]).then(render).catch(()=>{})}
