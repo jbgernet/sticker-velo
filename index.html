@@ -42,6 +42,8 @@ h1{font:700 clamp(34px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8
  background-color:#cfcfcf;background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);background-size:28px 28px;background-position:0 0,14px 14px}
 .prev.dark{background-color:#262626;background-image:linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%),linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%)}
 .prev canvas{width:100%;height:100%;object-fit:contain;display:block}
+.prev.moving canvas{touch-action:none;cursor:grab}
+#mvBtn[aria-pressed=true]{background:#151515;color:#fff;border-color:#151515}
 .fld{margin-bottom:10px}.fld label{font-size:14px;margin-bottom:4px}
 .ln{display:flex;gap:10px;align-items:center}
 .ln input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#151515}
@@ -109,6 +111,8 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  </div>
  <div class="prev" id="prev"><canvas id="cv" aria-label="Aperçu du sticker"></canvas></div>
  <p class="note">Le damier représente la transparence. <button class="btn" id="bgt" style="min-height:36px;padding:0 10px;font-size:14px;margin-left:6px">Aperçu sur fond sombre</button></p>
+ <div class="acts" style="margin-top:8px"><button class="btn" id="mvBtn" aria-pressed="false">Déplacer les noms</button><button class="btn" id="mvReset">Positions automatiques</button></div>
+ <p class="note" id="mvHelp" hidden>Fais glisser un nom de ville (encadré en pointillés) avec le doigt ou la souris. Touche « Terminer » quand c'est bon.</p>
  <div id="recWrap" hidden><h2 class="ph">Image des records de puissance</h2><div class="prev sq" id="prev2"><canvas id="cv2" aria-label="Aperçu des records de puissance"></canvas></div></div>
 </section>
 
@@ -137,7 +141,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="fld" id="rowEnd"><label for="fEnd">Ville d'arrivée</label><div class="ln"><input type="checkbox" id="cEnd" checked aria-label="Afficher la ville d'arrivée"><input type="text" id="fEnd" placeholder="ex. Ostende"></div></div>
   <div class="fld"><label for="fDist">Distance</label><div class="ln"><input type="checkbox" id="cDist" checked aria-label="Afficher la distance"><input type="text" id="fDist"></div></div>
   <div class="fld"><label for="fTime">Temps</label><div class="ln"><input type="checkbox" id="cTime" checked aria-label="Afficher le temps"><input type="text" id="fTime"></div>
-   <select id="tMode" aria-label="Type de temps" style="margin-top:8px"><option value="mov">Temps de roulage (sans les arrêts)</option><option value="tot">Temps total (avec les arrêts)</option></select></div>
+   <select id="tMode" aria-label="Type de temps" style="margin-top:8px"><option value="dev">Temps du compteur (chrono, pauses exclues)</option><option value="mov">Temps de roulage (sans les arrêts)</option><option value="tot">Temps total (avec les arrêts)</option></select></div>
   <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
   <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div></div>
   <div class="row" id="rowProf"><label class="chk"><input type="checkbox" id="cProf" checked> Profil de dénivelé sous la trace</label></div>
@@ -186,7 +190,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 const $=id=>document.getElementById(id);
 const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Noël : pointillés rouge et vert','xmas']];
 const XR='#e3262f',XG='#1fa04f';
-const st={segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,tc:'auto',name:'trace'};
+const st={off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,tc:'auto',name:'trace'};
 
 // ---------- palette ----------
 $('sw').innerHTML=COLORS.map(([n,c])=>`<button type="button" title="${n}" aria-label="${n}" data-c="${c}" style="background:${c==='xmas'?`repeating-linear-gradient(45deg,${XR} 0 8px,${XG} 8px 16px)`:c}" aria-pressed="${c===st.color}"${c==='xmas'?' class="xm"':''}></button>`).join('')+`<input type="color" id="cc" value="#ffffff" aria-label="Couleur personnalisée">`;
@@ -210,7 +214,7 @@ function parse(txt){
  return {segs,name:nm?nm.textContent.trim():'',pwr:segs.flat().filter(p=>p.pw!=null&&p.t!=null).map(p=>[p.t,p.pw])};
 }
 const fmtT=sec=>{const m=Math.round(sec/60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`};
-function setTime(){if(st.times)$('fTime').value=fmtT($('tMode').value==='tot'?st.times.tot:st.times.mov)}
+function setTime(){if(st.times){const m=$('tMode').value;$('fTime').value=fmtT(m==='tot'?st.times.tot:m==='dev'&&st.times.dev?st.times.dev:st.times.mov)}}
 $('tMode').onchange=()=>{setTime();render()};
 function stats(segs,name){
  let d=0,up=0,t0=null,t1=null;
@@ -222,6 +226,7 @@ function stats(segs,name){
   for(let i=1;i<sm.length;i++)if(sm[i]>sm[i-1])up+=sm[i]-sm[i-1];
   for(const p of s)if(p.t!=null&&isFinite(p.t)){if(t0==null||p.t<t0)t0=p.t;if(t1==null||p.t>t1)t1=p.t}
  }
+ const S_=st.sess||{};if(S_.dist>0)d=S_.dist;
  $('fDist').value=(d/1000).toLocaleString('fr-FR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km';
  // temps de roulage : on ne compte que les intervalles où l'on avance à plus de 3 km/h
  let mov=0;
@@ -230,11 +235,14 @@ function stats(segs,name){
   // vitesse mesurée sur ~10 points autour, pour ne pas compter le « bruit » GPS à l'arrêt
   const lo=s[Math.max(0,i-5)],hi=s[Math.min(s.length-1,i+5)],tw=(hi.t-lo.t)/1000;
   const v=tw>0?hav(lo,hi)/tw:hav(a,b)/dt;if(v>=0.83)mov+=dt}
- st.times=t0!=null&&t1>t0?{tot:(t1-t0)/1000,mov}:null;
+ st.times=t0!=null&&t1>t0?{tot:(t1-t0)/1000,mov,dev:S_.timer>0?S_.timer:null}:null;
+ const od=$('tMode').querySelector('option[value=dev]');od.hidden=!(st.times&&st.times.dev);od.disabled=od.hidden;
+ if(od.hidden&&$('tMode').value==='dev')$('tMode').value='mov';else if(!od.hidden)$('tMode').value='dev';
  if(st.times){setTime();
   $('fSub').value=new Date(t0).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
  else{$('fTime').value='';$('fSub').value=''}
- $('fEle').value=segs.some(s=>s.some(p=>p.ele!=null))?Math.round(up).toLocaleString('fr-FR')+' m':'';
+ if(S_.asc>0)up=S_.asc;
+ $('fEle').value=segs.some(s=>s.some(p=>p.ele!=null))||S_.asc>0?Math.round(up).toLocaleString('fr-FR')+' m':'';
  if(name)$('fTitle').value=name;
  const f0=segs[0][0],lseg=segs[segs.length-1],l0=lseg[lseg.length-1],loop=hav(f0,l0)<1000;
  $('rowEnd').hidden=loop;$('lStart').textContent=loop?'Ville de départ et d’arrivée (boucle)':'Ville de départ';
@@ -366,10 +374,10 @@ function drawSticker(cv){
  const on=id=>$('c'+id).checked&&$('f'+id).value.trim()&&!$('c'+id).closest('[hidden]');
  const title=on('Title')?$('fTitle').value.trim():'',sub=on('Sub')?$('fSub').value.trim():'';
  const stats=FIELDS.filter(([,k])=>on(k)).map(([l,k])=>[l,$('f'+k).value.trim()]);
- const towns=(st.towns||[]).filter(t=>t.on&&t.label.trim()).map(t=>({label:t.label.trim(),a:t.d<1.2?t.near:{lat:t.lat,lon:t.lon}}));
+ const towns=(st.towns||[]).filter(t=>t.on&&t.label.trim()).map(t=>({label:t.label.trim(),a:t.d<1.2?t.near:{lat:t.lat,lon:t.lon},key:'t'+t.lat.toFixed(5)+','+t.lon.toFixed(5)}));
  if(st.segs.length){const f=st.segs[0][0],l=st.segs[st.segs.length-1],e=l[l.length-1];
-  if(on('Start'))towns.unshift({label:$('fStart').value.trim(),a:f,se:1});
-  if(on('End'))towns.push({label:$('fEnd').value.trim(),a:e,se:1})}
+  if(on('Start'))towns.unshift({label:$('fStart').value.trim(),a:f,se:1,key:'start'});
+  if(on('End'))towns.push({label:$('fEnd').value.trim(),a:e,se:1,key:'end'})}
  ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
  let trace=null,th=0;
  if(st.segs.length){
@@ -401,24 +409,25 @@ function drawSticker(cv){
    ctx.lineWidth=st.w*0.55;ctx.strokeStyle=X?XR:TC;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.stroke();
    ctx.fillStyle=X?XG:TC;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill()}
   // villes : point + nom, à droite du point sauf s'il manque de place
-  const SP=S.flat();
+  // trace « densifiée » (un point tous les 6 px) pour mesurer ce que recouvre chaque nom
+  const DP=[],PR=[],yT=y;for(const s2 of S)for(let q=1;q<s2.length;q++){const [ax,ay]=s2[q-1],[bx,by]=s2[q],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/6));for(let k=0;k<n;k++)DP.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
+  if(cv===$('cv'))st.hit=[];
   towns.forEach((t,i)=>{const [px,py]=pj(TA[i]),dc=X?XG:TC;let rr=Math.max(st.w*0.7,10);
    if(t.se&&st.mk)rr=r+st.w*0.3; // départ/arrivée : le marqueur existe déjà
    else{ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fillStyle=dc;ctx.fill();
     ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore()}
    ctx.font=t.se?`700 42px ${BF}`:`600 38px ${BF}`;const lw=ctx.measureText(t.label).width,fh=t.se?30:27;
-   // direction locale de la trace au point, pour poser le nom du côté libre
-   let j=0,dd=1e18;for(let q=0;q<SP.length;q++){const dx=SP[q][0]-px,dy=SP[q][1]-py,d=dx*dx+dy*dy;if(d<dd){dd=d;j=q}}
-   const onTrace=Math.sqrt(dd)<rr*3,K=Math.min(6,SP.length-1);
-   const A=SP[Math.max(0,j-K)],B=SP[Math.min(SP.length-1,j+K)];let vx=B[0]-A[0],vy=B[1]-A[1];
-   if(t.se&&j>SP.length/2){vx=-vx;vy=-vy} // arrivée : vecteur vers l'intérieur de la trace
-   let lx,ly,mode='side',side=1;
-   if(t.se){if(Math.abs(vx)>=Math.abs(vy)*0.6)side=vx>0?-1:1}
-   else if(onTrace&&Math.abs(vx)>=Math.abs(vy))mode='above';
-   if(mode==='side'){const R_=px+rr+12,L_=px-rr-12-lw;lx=side>0?R_:L_;ly=py+fh/2;
-    if(lx<16||lx+lw>W-16){if(t.se)mode='above';else lx=side>0?L_:R_}} // pas la place du côté libre : au-dessus
-   if(mode==='above'){lx=px-lw/2;ly=py-rr-14;if(ly-fh<4)ly=py+rr+fh+14}
-   lx=Math.max(16,Math.min(lx,W-16-lw));
+   const g=rr+10,d7=g*0.72,cands=[[px+g,py+fh/2],[px-g-lw,py+fh/2],[px-lw/2,py-g],[px-lw/2,py+g+fh],[px+d7,py-d7],[px-d7-lw,py-d7],[px+d7,py+d7+fh],[px-d7-lw,py+d7+fh]];
+   const cost=([lx,ly],ci)=>{const m=st.w/2+6,x0=lx-m,x1=lx+lw+m,y0=ly-fh-m,y1=ly+8+m;let c=ci*0.01;
+    if(lx<12||lx+lw>W-12||ly-fh<yT-40||ly+8>yT+th+40)c+=1e6;
+    for(const q of DP)if(q[0]>x0&&q[0]<x1&&q[1]>y0&&q[1]<y1)c+=1;
+    for(const R2 of PR)if(lx<R2[0]+R2[2]&&lx+lw>R2[0]&&ly-fh<R2[1]+R2[3]&&ly+8>R2[1])c+=400;
+    return c};
+   let bi=0,bc=1/0;cands.forEach((cd,ci)=>{const c=cost(cd,ci);if(c<bc){bc=c;bi=ci}});
+   let [lx,ly]=cands[bi];const o=st.off[t.key];if(o){lx+=o.dx;ly+=o.dy}
+   PR.push([lx,ly-fh,lw,fh+8]);
+   if(cv===$('cv'))st.hit.push({key:t.key,x:lx,y:ly-fh-4,w:lw,h:fh+14});
+   if(st.move&&cv===$('cv')){ctx.save();ctx.shadowColor='transparent';ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeStyle=lum(TC)>0.5?'#ffffff':'#151515';ctx.strokeRect(lx-8,ly-fh-8,lw+16,fh+22);ctx.restore()}
    ctx.textAlign='left';ink(X?XR:TC);ctx.fillText(t.label,lx,ly);ctx.textAlign='center'});
   y+=th}
  if(pH){next();drawProf(ctx,PD,y,W-2*PD,pH-8,TC,X);y+=pH}
@@ -474,7 +483,7 @@ function parseFit(buf){
  const v=new DataView(buf),u8=new Uint8Array(buf);
  const hs=u8[0];if(String.fromCharCode(u8[8],u8[9],u8[10],u8[11])!=='.FIT')throw new Error('Fichier FIT invalide');
  const end=Math.min(hs+v.getUint32(4,true),buf.byteLength);
- const defs={},pts=[],pwr=[];let o=hs,lastT=0;const SC=180/2**31,EPOCH=631065600;
+ const defs={},pts=[],pwr=[];let sess=null;let o=hs,lastT=0;const SC=180/2**31,EPOCH=631065600;
  while(o<end){
   const rh=u8[o++];let local,ct=null;
   if(rh&0x80){local=(rh>>5)&3;const off=rh&0x1f;ct=lastT+((off-(lastT&0x1f))&0x1f);}
@@ -493,6 +502,11 @@ function parseFit(buf){
   }
   o+=d.extra;
   if(r[253]&&r[253].u!==0xFFFFFFFF)lastT=r[253].u;
+  if(d.g===18){ // session : chrono, distance et dénivelé du compteur
+   const g=(k,bad,sc)=>r[k]&&r[k].u!==bad?r[k].u/sc:null;
+   const x={timer:g(8,0xFFFFFFFF,1000),dist:g(9,0xFFFFFFFF,100),asc:g(22,0xFFFF,1)};
+   if(!sess)sess=x;else for(const k in x)if(x[k]!=null)sess[k]=(sess[k]||0)+x[k];
+  }
   if(d.g===20){
    const t=ct!=null?ct:(r[253]?r[253].u:null);if(ct!=null)lastT=ct;
    const pw=r[7]&&r[7].u!==0xFFFF?r[7].u:null;
@@ -505,7 +519,7 @@ function parseFit(buf){
   }
  }
  if(pts.length<2)throw new Error('Aucune position GPS dans ce fichier FIT');
- return {segs:[pts],name:'',pwr};
+ return {segs:[pts],name:'',pwr,sess};
 }
 async function decode(buf){
  let u8=new Uint8Array(buf);
@@ -519,7 +533,7 @@ async function decode(buf){
 
 // ---------- chargement ----------
 function load(g,fname){
- try{st.segs=g.segs;st.pwr=g.pwr||[];st.towns=[];st.raw=null;$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
+ try{st.segs=g.segs;st.pwr=g.pwr||[];st.off={};st.sess=g.sess||null;st.towns=[];st.raw=null;$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
   $('fname').textContent=fname;stats(g.segs,g.name);render();$('msg').textContent='';$('fallback').innerHTML=''}
  catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}
 }
@@ -572,6 +586,15 @@ function fallback(kind,data,name){
 $('dSvg').onclick=()=>save('svg');
 $('dPng').onclick=()=>save('png');
 $('dRec').onclick=()=>save('rec');
+// ---------- déplacer les noms à la main ----------
+{const cv=$('cv');let drag=null;
+ const cpos=e=>{const r=cv.getBoundingClientRect(),sc=Math.min(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*sc)/2,oy=(r.height-cv.height*sc)/2;return [(e.clientX-r.left-ox)/sc,(e.clientY-r.top-oy)/sc]};
+ $('mvBtn').onclick=()=>{st.move=!st.move;$('mvBtn').setAttribute('aria-pressed',st.move);$('mvBtn').textContent=st.move?'Terminer':'Déplacer les noms';$('prev').classList.toggle('moving',st.move);$('mvHelp').hidden=!st.move;render()};
+ $('mvReset').onclick=()=>{st.off={};render()};
+ cv.addEventListener('pointerdown',e=>{if(!st.move)return;const [x,y]=cpos(e);const h=[...st.hit].reverse().find(h=>x>=h.x-14&&x<=h.x+h.w+14&&y>=h.y-14&&y<=h.y+h.h+14);if(!h)return;
+  e.preventDefault();cv.setPointerCapture(e.pointerId);const o=st.off[h.key]||{dx:0,dy:0};drag={key:h.key,x,y,dx:o.dx,dy:o.dy}});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const [x,y]=cpos(e);st.off[drag.key]={dx:drag.dx+x-drag.x,dy:drag.dy+y-drag.y};render()});
+ for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>{drag=null});}
 // aperçu flottant : visible quand l'aperçu principal sort de l'écran
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{const off=!es[0].isIntersecting;$('mini').hidden=!off;if(off)miniDraw()},{threshold:0.15});io.observe($('prev'))}
 $('mini').onclick=()=>$('prev').scrollIntoView({behavior:'smooth',block:'center'});
