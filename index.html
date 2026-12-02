@@ -41,7 +41,7 @@ h1{font:700 clamp(34px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8
 .prev{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:9/12;display:grid;place-items:center;padding:6%;
  background-color:#cfcfcf;background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);background-size:28px 28px;background-position:0 0,14px 14px}
 .prev.dark{background-color:#262626;background-image:linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%),linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%)}
-.prev canvas{width:100%;height:100%;object-fit:contain;display:block}
+.prev canvas{position:absolute;inset:3%;width:94%;height:94%;object-fit:contain;display:block}
 .prev.moving canvas{touch-action:none;cursor:grab}
 #mvBtn[aria-pressed=true]{background:#151515;color:#fff;border-color:#151515}
 .fld{margin-bottom:10px}.fld label{font-size:14px;margin-bottom:4px}
@@ -49,6 +49,8 @@ h1{font:700 clamp(34px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8
 .ln input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#151515}
 .ln input[type=text]{flex:1;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .ln input[type=text]:disabled{opacity:.45}
+input[type=number]{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+select option:disabled{color:#999}
 select{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .prev .empty{color:#333;font-weight:600}
 .note{font-size:14px;color:var(--soft);margin:8px 0 0}
@@ -131,6 +133,11 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
    <input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
   <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
   <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
+  <div class="row"><label for="cm">Couleur de la trace</label>
+   <select id="cm"><option value="solid">Couleur unie (choisie ci-dessus)</option><option value="slope">Selon la pente</option><option value="alt">Selon l'altitude</option><option value="pw">Selon la puissance</option><option value="spd">Selon la vitesse</option></select></div>
+  <div class="row" id="ftpRow" hidden><label for="ftp">Ta FTP en watts (facultatif, pour colorer par zones Z1 à Z7)</label><input type="number" id="ftp" min="50" max="600" step="1" inputmode="numeric" placeholder="ex. 250"></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="pslope" checked> Profil de dénivelé coloré selon la pente</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="lg" checked> Légende des couleurs sur le sticker</label></div>
  </div>
  <div class="card">
   <h2>Contenu du sticker</h2>
@@ -152,6 +159,11 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="row"><label for="tKm">Distance maximale de la trace : <span id="tKmv">3</span> km</label><input type="range" id="tKm" min="1" max="20" step="1" value="3"></div>
   <div class="acts" style="align-items:center"><button class="btn" id="tSearch">Chercher les villes</button><label class="chk" style="margin:0"><input type="checkbox" id="tVil"> Inclure les villages</label></div>
   <div id="tList" class="tlist"></div>
+ </div>
+ <div class="card" id="clCard" hidden>
+  <h2>Montées</h2>
+  <p class="note" style="margin:-4px 0 12px">Détectées à partir de l'altitude : au moins 25 m de dénivelé et 3 % de moyenne. Coche celles à afficher (triangle au sommet). L'étiquette est modifiable, par exemple « Vieux Quaremont ».</p>
+  <div id="clList" class="tlist"></div>
  </div>
  <div class="card" id="recCard" hidden>
   <h2>Records de puissance</h2>
@@ -190,7 +202,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 const $=id=>document.getElementById(id);
 const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Noël : pointillés rouge et vert','xmas']];
 const XR='#e3262f',XG='#1fa04f';
-const st={off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,tc:'auto',name:'trace'};
+const st={cm:'solid',climbs:[],off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,tc:'auto',name:'trace'};
 
 // ---------- palette ----------
 $('sw').innerHTML=COLORS.map(([n,c])=>`<button type="button" title="${n}" aria-label="${n}" data-c="${c}" style="background:${c==='xmas'?`repeating-linear-gradient(45deg,${XR} 0 8px,${XG} 8px 16px)`:c}" aria-pressed="${c===st.color}"${c==='xmas'?' class="xm"':''}></button>`).join('')+`<input type="color" id="cc" value="#ffffff" aria-label="Couleur personnalisée">`;
@@ -251,11 +263,104 @@ function stats(segs,name){
  for(const s of segs)for(let i=0;i<s.length;i++){if(i)cd+=hav(s[i-1],s[i]);if(s[i].ele!=null)prof.push([cd/1000,s[i].ele])}
  st.prof=prof.map((q,i)=>{const a=prof.slice(Math.max(0,i-3),i+4);return [q[0],a.reduce((x,y)=>x+y[1],0)/a.length]});
  $('rowProf').hidden=st.prof.length<2;
+ analyse(segs);
  // puissance
  const ps=powerSeries(st.pwr||[]);st.ps=ps;
  $('rowPow').hidden=!ps;if(ps)$('fPow').value=Math.round(ps.avg).toLocaleString('fr-FR')+' W';
  st.rec=ps?DURS.map(([d,l])=>{const prev=(st.rec||[]).find(r=>r.d===d);return {d,l,w:best(ps.s,d),on:prev?prev.on:DEF.has(d)}}):null;
  recUI();
+}
+// ---------- analyse : pente, altitude, puissance, vitesse, montées ----------
+const SLC=[[-1/0,-2,'#6cc4ff','descente'],[-2,3,'#3ddc84','< 3 %'],[3,6,'#ffd21f','3–6 %'],[6,9,'#ff8a1f','6–9 %'],[9,12,'#ff3b30','9–12 %'],[12,1/0,'#c0177f','> 12 %']];
+const ZC=[[0,.55,'#9aa0a6','Z1'],[.55,.75,'#3b82f6','Z2'],[.75,.9,'#22c55e','Z3'],[.9,1.05,'#facc15','Z4'],[1.05,1.2,'#f97316','Z5'],[1.2,1.5,'#ef4444','Z6'],[1.5,1/0,'#a855f7','Z7']];
+const GST=[[61,220,132],[255,210,31],[255,59,48]];
+function grad(t){t=Math.max(0,Math.min(1,t));t=Math.round(t*15)/15;const u=t*2,i=Math.min(1,Math.floor(u)),f=u-i,a=GST[i],b=GST[i+1];return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')})`}
+const slopeCol=g=>SLC.find(c=>g>=c[0]&&g<c[1])[2];
+const pct=(a,q)=>{const b=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.floor(q*b.length))]:null};
+function analyse(segs){
+ const F=[];let cd=0;
+ for(const s of segs)for(let i=0;i<s.length;i++){if(i)cd+=hav(s[i-1],s[i]);s[i].cd=cd;F.push(s[i])}
+ st.F=F;st.total=cd;
+ // altitude rééchantillonnée tous les 20 m puis lissée sur 100 m
+ const pe=F.filter(p=>p.ele!=null),STEP=20;st.R=null;
+ if(pe.length>1){
+  const n=Math.floor(cd/STEP)+1,E=new Float64Array(n);let j=0;
+  for(let k=0;k<n;k++){const x=k*STEP;while(j<pe.length-2&&pe[j+1].cd<x)j++;const a=pe[j],b=pe[Math.min(j+1,pe.length-1)],w=b.cd>a.cd?(x-a.cd)/(b.cd-a.cd):0;E[k]=a.ele+(b.ele-a.ele)*Math.max(0,Math.min(1,w))}
+  const Es=E.map((_,k)=>{let t=0,c=0;for(let q=Math.max(0,k-2);q<=Math.min(n-1,k+2);q++){t+=E[q];c++}return t/c});
+  const G=[];for(let k=0;k*5+5<n;k++)G.push(Math.max(-30,Math.min(30,(Es[k*5+5]-Es[k*5]))));  // % sur 100 m
+  st.R={E:Es,step:STEP,G};
+ }
+ // valeurs par point
+ for(let i=0;i<F.length;i++){const p=F[i];
+  if(st.R){const R=st.R;p._a=R.E[Math.min(R.E.length-1,Math.round(p.cd/R.step))];p._s=R.G.length?R.G[Math.min(R.G.length-1,Math.floor(p.cd/100))]:0}
+  let t=0,c=0;for(let q=Math.max(0,i-15);q<=Math.min(F.length-1,i+15);q++)if(F[q].pw!=null){t+=F[q].pw;c++}p._p=c?t/c:null;
+  const lo=F[Math.max(0,i-5)],hi=F[Math.min(F.length-1,i+5)];p._v=lo.t!=null&&hi.t!=null&&hi.t>lo.t?(hi.cd-lo.cd)/((hi.t-lo.t)/1000)*3.6:null;
+ }
+ st.rng={alt:[pct(F.map(p=>p._a),0),pct(F.map(p=>p._a),1)],pw:[pct(F.map(p=>p._p),.05),pct(F.map(p=>p._p),.95)],spd:[pct(F.map(p=>p._v),.05),pct(F.map(p=>p._v),.95)]};
+ const ok={solid:1,slope:!!st.R,alt:!!st.R,pw:st.rng.pw[0]!=null,spd:st.rng.spd[0]!=null};
+ for(const o of $('cm').options)o.disabled=!ok[o.value];
+ if(!ok[$('cm').value])$('cm').value='solid';st.cm=$('cm').value;$('ftpRow').hidden=st.cm!=='pw';
+ // montées
+ st.climbs=st.R?findClimbs(st.R.E,st.R.step).map((c,i)=>{const pk=F.reduce((b,p)=>Math.abs(p.cd-c.e)<Math.abs(b.cd-c.e)?p:b,F[0]);
+  return {...c,label:`${(c.len/1000).toFixed(1).replace('.',',')} km à ${c.grade.toFixed(1).replace('.',',')} %`,lat:pk.lat,lon:pk.lon,key:'c'+i,on:false}}):[];
+ [...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,4).forEach(c=>c.on=true);
+ clUI();
+}
+function findClimbs(E,step){
+ const out=[],n=E.length,k=Math.round(100/step);let i=0;
+ while(i<n-1){
+  if(E[i+1]<=E[i]){i++;continue}
+  let s=i,top=i,j=i;
+  while(j<n-1){j++;if(E[j]>E[top])top=j;const g=E[top]-E[s];if(E[top]-E[j]>Math.max(10,0.2*g))break;if((j-top)*step>500)break}
+  // on rogne les replats au pied et au sommet, puis on affine selon la pente moyenne (côtes courtes et raides)
+  let e=top;const k2=Math.max(1,Math.round(40/step)),trim=(thr,kk)=>{while(s+kk<e&&(E[s+kk]-E[s])/(kk*step)<thr)s++;while(e-kk>s&&(E[e]-E[e-kk])/(kk*step)<thr)e--};
+  trim(0.02,k);if(e>s)trim(Math.max(0.02,0.45*(E[e]-E[s])/((e-s)*step)),k2);
+  const gain=E[e]-E[s],len=(e-s)*step;
+  if(gain>=25&&len>=200&&gain/len>=0.03){let mx=0;for(let q=s;q+k<=e;q++)mx=Math.max(mx,(E[q+k]-E[q])/(k*step));out.push({s:s*step,e:e*step,gain,len,grade:gain/len*100,max:mx*100})}
+  i=Math.max(top,i+1);
+ }
+ return out;
+}
+function clUI(){
+ $('clCard').hidden=!st.R;
+ $('clList').innerHTML=st.climbs.length?st.climbs.map((c,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${c.on?'checked':''} aria-label="Afficher la montée ${i+1}"><input type="text" data-i="${i}" value="${esc(c.label)}" aria-label="Étiquette de la montée"><small>+${Math.round(c.gain)} m<br>max ${Math.round(c.max)} %</small></div>`).join(''):'Aucune montée de plus de 25 m détectée.';
+}
+$('clList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='checkbox'){st.climbs[+i].on=e.target.checked;render()}});
+$('clList').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='text'){st.climbs[+i].label=e.target.value;render()}});
+function colOf(p){const m=st.cm,r=st.rng;
+ if(m==='slope')return slopeCol(p._s??0);
+ if(m==='alt')return grad((p._a-r.alt[0])/((r.alt[1]-r.alt[0])||1));
+ if(m==='pw'){if(p._p==null)return '#9aa0a6';const f=+$('ftp').value;if(f>0){const z=p._p/f;return ZC.find(c=>z>=c[0]&&z<c[1])[2]}return grad((p._p-r.pw[0])/((r.pw[1]-r.pw[0])||1))}
+ if(m==='spd')return p._v==null?'#9aa0a6':grad((p._v-r.spd[0])/((r.spd[1]-r.spd[0])||1));
+}
+function drawColored(ctx,pj){
+ const tot=st.F.length,stp=Math.max(1,Math.floor(tot/6000)),SEG=st.segs.map(s=>{const a=s.filter((_,i)=>i%stp===0||i===s.length-1);return a.map(p=>({q:pj(merc(p)),c:colOf(p)}))});
+ const all=()=>{ctx.beginPath();for(const s of SEG)s.forEach((o,i)=>i?ctx.lineTo(o.q[0],o.q[1]):ctx.moveTo(o.q[0],o.q[1]))};
+ if(st.sh){ctx.save();ctx.strokeStyle='rgba(0,0,0,.3)';all();ctx.stroke();ctx.restore()}
+ ctx.save();ctx.shadowColor='transparent';
+ for(const s of SEG){let i=0;while(i<s.length-1){const c=s[i+1].c;ctx.beginPath();ctx.moveTo(s[i].q[0],s[i].q[1]);let j=i+1;while(j<s.length&&s[j].c===c){ctx.lineTo(s[j].q[0],s[j].q[1]);j++}ctx.strokeStyle=c;ctx.stroke();i=j-1}}
+ ctx.restore();
+}
+// rangées de légende : [type, données]
+function legendRows(prof){
+ if(!$('lg').checked)return [];const R=[],m=st.cm,f=+$('ftp').value;
+ if(m==='slope'||(prof&&$('pslope').checked&&st.R))R.push(['chips',SLC.map(c=>[c[2],c[3]])]);
+ if(m==='alt')R.push(['grad','Altitude',Math.round(st.rng.alt[0])+' m',Math.round(st.rng.alt[1])+' m']);
+ if(m==='pw')R.push(f>0?['chips',ZC.map(c=>[c[2],c[3]])]:['grad','Puissance',Math.round(st.rng.pw[0])+' W',Math.round(st.rng.pw[1])+' W']);
+ if(m==='spd')R.push(['grad','Vitesse',Math.round(st.rng.spd[0])+' km/h',Math.round(st.rng.spd[1])+' km/h']);
+ return R;
+}
+function drawLegend(ctx,rows,x,y,w,ink,TC){
+ rows.forEach((r,ri)=>{const cy=y+ri*58+34;ctx.textAlign='left';
+  if(r[0]==='chips'){let fs=28;const items=r[1];let tw;
+   do{ctx.font=`600 ${fs}px ${BF}`;tw=items.reduce((a,[,l])=>a+36+ctx.measureText(l).width+26,-26);fs-=2}while(tw>w&&fs>18);
+   let cx=x+(w-tw)/2;for(const [c,l] of items){ctx.save();ctx.shadowColor='transparent';ctx.fillStyle=c;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(cx,cy-20,28,22,6);else ctx.rect(cx,cy-20,28,22);ctx.fill();ctx.restore();
+    ink(TC);ctx.fillText(l,cx+36,cy);cx+=36+ctx.measureText(l).width+26}}
+  else{ctx.font=`600 28px ${BF}`;const [,t,a,b]=r,bw=Math.min(380,w*0.42),wt=ctx.measureText(t+'  ').width,wa=ctx.measureText(a+' ').width,wb=ctx.measureText(' '+b).width,tw=wt+wa+bw+wb;
+   let cx=x+(w-tw)/2;ink(TC);ctx.fillText(t,cx,cy);cx+=wt;ctx.fillText(a,cx,cy);cx+=wa;
+   ctx.save();ctx.shadowColor='transparent';const g=ctx.createLinearGradient(cx,0,cx+bw,0);GST.forEach((c,i)=>g.addColorStop(i/2,`rgb(${c})`));ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(cx,cy-20,bw,20,10);else ctx.rect(cx,cy-20,bw,20);ctx.fill();ctx.restore();
+   cx+=bw;ink(TC);ctx.fillText(' '+b,cx,cy)}
+  ctx.textAlign='center'});
 }
 // ---------- puissance ----------
 const DURS=[[3,'3 s'],[5,'5 s'],[10,'10 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min'],[600,'10 min'],[1200,'20 min'],[1800,'30 min'],[3600,'1 h'],[7200,'2 h']];
@@ -378,6 +483,7 @@ function drawSticker(cv){
  if(st.segs.length){const f=st.segs[0][0],l=st.segs[st.segs.length-1],e=l[l.length-1];
   if(on('Start'))towns.unshift({label:$('fStart').value.trim(),a:f,se:1,key:'start'});
   if(on('End'))towns.push({label:$('fEnd').value.trim(),a:e,se:1,key:'end'})}
+ for(const c of st.climbs||[])if(c.on&&c.label.trim())towns.push({label:c.label.trim(),a:{lat:c.lat,lon:c.lon},key:c.key,climb:1});
  ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
  let trace=null,th=0;
  if(st.segs.length){
@@ -390,7 +496,8 @@ function drawSticker(cv){
  }
  const pH=$('cProf').checked&&!$('rowProf').hidden&&st.prof&&st.prof.length>1?200:0;
  const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
- const blocks=[tH,th,pH,sH].filter(Boolean);
+ const LR=legendRows(!!pH),LH=LR.length?LR.length*58:0;
+ const blocks=[tH,th,pH,LH,sH].filter(Boolean);
  const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0));
  cv.width=W;cv.height=Math.max(H,200);ctx.clearRect(0,0,W,cv.height);
  const {X,TC,pal,ink}=sty(ctx);
@@ -403,7 +510,8 @@ function drawSticker(cv){
   const S=P.map(s=>dp(s.map(pj),trace.eps));
   const path=()=>{ctx.beginPath();for(const s of S)s.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b))};
   ctx.lineWidth=st.w;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=TC;
-  if(X){ctx.strokeStyle=XR;path();ctx.stroke();ctx.save();ctx.shadowColor='transparent';ctx.strokeStyle=XG;ctx.lineCap='butt';const L=Math.max(st.w*2.2,10);ctx.setLineDash([L,L]);path();ctx.stroke();ctx.restore()}
+  if(st.cm&&st.cm!=='solid'&&st.F)drawColored(ctx,pj);
+  else if(X){ctx.strokeStyle=XR;path();ctx.stroke();ctx.save();ctx.shadowColor='transparent';ctx.strokeStyle=XG;ctx.lineCap='butt';const L=Math.max(st.w*2.2,10);ctx.setLineDash([L,L]);path();ctx.stroke();ctx.restore()}
   else{path();ctx.stroke()}
   if(st.mk){const a=S[0][0],l2=S[S.length-1],b=l2[l2.length-1];
    ctx.lineWidth=st.w*0.55;ctx.strokeStyle=X?XR:TC;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.stroke();
@@ -414,6 +522,8 @@ function drawSticker(cv){
   if(cv===$('cv'))st.hit=[];
   towns.forEach((t,i)=>{const [px,py]=pj(TA[i]),dc=X?XG:TC;let rr=Math.max(st.w*0.7,10);
    if(t.se&&st.mk)rr=r+st.w*0.3; // départ/arrivée : le marqueur existe déjà
+   else if(t.climb){rr=Math.max(st.w*0.9,13);ctx.beginPath();ctx.moveTo(px,py-rr*1.15);ctx.lineTo(px+rr,py+rr*0.75);ctx.lineTo(px-rr,py+rr*0.75);ctx.closePath();ctx.fillStyle=dc;ctx.fill();
+    ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore()}
    else{ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fillStyle=dc;ctx.fill();
     ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore()}
    ctx.font=t.se?`700 42px ${BF}`:`600 38px ${BF}`;const lw=ctx.measureText(t.label).width,fh=t.se?30:27;
@@ -431,6 +541,7 @@ function drawSticker(cv){
    ctx.textAlign='left';ink(X?XR:TC);ctx.fillText(t.label,lx,ly);ctx.textAlign='center'});
   y+=th}
  if(pH){next();drawProf(ctx,PD,y,W-2*PD,pH-8,TC,X);y+=pH}
+ if(LH){next();y-=GAP*0.4;drawLegend(ctx,LR,PD,y,W-2*PD,ink,TC);y+=LH+GAP*0.4}
  if(sH){const f0=first;next();if(!f0)y+=8;const cw=(W-2*PD)/stats.length;
   // même taille pour tous les chiffres : la plus grande qui laisse tenir chacun dans sa colonne
   let fs=92;ctx.font=tf(fs);while(stats.some(([,v])=>ctx.measureText(v).width>cw-16)&&fs>40){fs-=4;ctx.font=tf(fs)}
@@ -440,15 +551,26 @@ function drawSticker(cv){
    ctx.font=tf(fs);ink(pal(i));ctx.fillText(v,cx,y+128)})}
 }
 function drawProf(ctx,x,y,w,h,c,X){
- const p=st.prof,D=p[p.length-1][0]||1;let mn=1/0,mx=-1/0;for(const q of p){mn=Math.min(mn,q[1]);mx=Math.max(mx,q[1])}
- const rg=Math.max(mx-mn,60),base=mn-rg*0.08,sc=h/(rg*1.1);
- const stp=Math.max(1,Math.floor(p.length/500)),pts=p.filter((_,i)=>i%stp===0);pts.push(p[p.length-1]);
- const PX=d=>x+d/D*w,PY=e=>y+h-(e-base)*sc;
- ctx.save();ctx.shadowColor='transparent';ctx.beginPath();ctx.moveTo(PX(0),y+h);pts.forEach(q=>ctx.lineTo(PX(q[0]),PY(q[1])));ctx.lineTo(PX(D),y+h);ctx.closePath();
- ctx.globalAlpha=0.3;ctx.fillStyle=X?XG:c;ctx.fill();ctx.restore();
- ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(PX(q[0]),PY(q[1])):ctx.moveTo(PX(q[0]),PY(q[1])));
- ctx.lineWidth=5;ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle=X?XR:c;ctx.stroke();
+ const R=st.R;if(!R)return;const E=R.E,n=E.length,D=(n-1)*R.step||1;let mn=1/0,mx=-1/0;for(const e of E){mn=Math.min(mn,e);mx=Math.max(mx,e)}
+ const rg=Math.max(mx-mn,60),base=mn-rg*0.08,sc=h/(rg*1.1),PX=d=>x+d/D*w,PY=e=>y+h-(e-base)*sc;
+ const stp=Math.max(1,Math.floor(n/700)),idx=[];for(let k=0;k<n;k+=stp)idx.push(k);if(idx[idx.length-1]!==n-1)idx.push(n-1);
+ ctx.save();ctx.shadowColor='transparent';
+ if($('pslope').checked&&R.G.length){
+  // remplissage par tronçons de 100 m, couleur selon la pente (tronçons voisins de même classe regroupés)
+  const K=R.G.length;let k=0;
+  while(k<K){const col=slopeCol(R.G[k]);let j=k;while(j+1<K&&slopeCol(R.G[j+1])===col)j++;
+   const d0=k*100,d1=Math.min((j+1)*100,D);ctx.beginPath();ctx.moveTo(PX(d0),y+h);
+   for(let q=Math.round(d0/R.step);q<=Math.round(d1/R.step);q++)ctx.lineTo(PX(q*R.step),PY(E[q]));
+   ctx.lineTo(PX(d1),y+h);ctx.closePath();ctx.fillStyle=col;ctx.fill();k=j+1}
+  if(K*100<D){ctx.beginPath();ctx.moveTo(PX(K*100),y+h);for(let q=Math.round(K*100/R.step);q<n;q++)ctx.lineTo(PX(q*R.step),PY(E[q]));ctx.lineTo(PX(D),y+h);ctx.closePath();ctx.fillStyle=slopeCol(R.G[K-1]||0);ctx.fill()}
+ }else{ctx.beginPath();ctx.moveTo(PX(0),y+h);idx.forEach(k=>ctx.lineTo(PX(k*R.step),PY(E[k])));ctx.lineTo(PX(D),y+h);ctx.closePath();ctx.globalAlpha=0.3;ctx.fillStyle=X?XG:c;ctx.fill()}
+ ctx.restore();
+ ctx.beginPath();idx.forEach((k,i)=>i?ctx.lineTo(PX(k*R.step),PY(E[k])):ctx.moveTo(PX(k*R.step),PY(E[k])));
+ ctx.lineWidth=4;ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle=X?XR:c;ctx.stroke();
  ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineWidth=2;ctx.stroke();
+ // sommets des montées cochées
+ for(const cl of st.climbs||[])if(cl.on){const px=PX(cl.e),py=PY(E[Math.min(n-1,Math.round(cl.e/R.step))])-10,r=11;
+  ctx.beginPath();ctx.moveTo(px,py-r*1.2);ctx.lineTo(px+r,py+r*0.7);ctx.lineTo(px-r,py+r*0.7);ctx.closePath();ctx.fillStyle=X?XG:c;ctx.fill()}
 }
 function drawRec(cv){
  const W=1080,PD=56,RH=92,ctx=cv.getContext('2d');
@@ -554,6 +676,10 @@ $('mk').onchange=e=>{st.mk=e.target.checked;render()};
 $('sh').onchange=e=>{st.sh=e.target.checked;render()};
 $('tc').onchange=e=>{st.tc=e.target.value;render()};
 $('cProf').addEventListener('change',render);
+$('cm').onchange=e=>{st.cm=e.target.value;$('ftpRow').hidden=st.cm!=='pw';render()};
+try{const f=localStorage.getItem('sv-ftp');if(f)$('ftp').value=f}catch(e){}
+$('ftp').addEventListener('input',e=>{try{localStorage.setItem('sv-ftp',e.target.value)}catch(_){}render()});
+$('pslope').addEventListener('change',render);$('lg').addEventListener('change',render);
 for(const k of KEYS){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
 $('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('mini').classList.toggle('dark',d);$('prev2').classList.toggle('dark',d);$('bgt').textContent=d?'Aperçu sur fond clair':'Aperçu sur fond sombre'};
 
