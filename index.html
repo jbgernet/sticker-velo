@@ -121,7 +121,8 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  </div>
  <div class="card">
   <h2>Villes sur le parcours</h2>
-  <p class="note" style="margin:-4px 0 12px">Cherche dans OpenStreetMap les villes traversées ou situées à moins de 3 km de la trace. Seul le rectangle de la zone est envoyé, pas ta trace. Le nom est modifiable.</p>
+  <p class="note" style="margin:-4px 0 12px">Cherche dans OpenStreetMap les villes traversées ou proches de la trace. Seul le rectangle de la zone est envoyé, pas ta trace. Le nom est modifiable.</p>
+  <div class="row"><label for="tKm">Distance maximale de la trace : <span id="tKmv">3</span> km</label><input type="range" id="tKm" min="1" max="20" step="1" value="3"></div>
   <div class="acts" style="align-items:center"><button class="btn" id="tSearch">Chercher les villes</button><label class="chk" style="margin:0"><input type="checkbox" id="tVil"> Inclure les villages</label></div>
   <div id="tList" class="tlist"></div>
  </div>
@@ -255,7 +256,8 @@ async function searchTowns(){
  if(!st.segs.length)return;
  const all=st.segs.flat();let s1=90,n1=-90,w1=180,e1=-180;
  for(const p of all){s1=Math.min(s1,p.lat);n1=Math.max(n1,p.lat);w1=Math.min(w1,p.lon);e1=Math.max(e1,p.lon)}
- s1-=.03;n1+=.03;w1-=.045;e1+=.045;
+ const km=+$('tKm').value,ml=km/110.6+.005,mo=km/(111.3*Math.cos(rad((s1+n1)/2)))+.005;
+ s1-=ml;n1+=ml;w1-=mo;e1+=mo;
  const types=$('tVil').checked?'city|town|village':'city|town';
  const q=`[out:json][timeout:25];node["place"~"^(${types})$"]["name"](${s1.toFixed(4)},${w1.toFixed(4)},${n1.toFixed(4)},${e1.toFixed(4)});out;`;
  $('tList').textContent='Recherche en cours…';$('tSearch').disabled=true;
@@ -270,16 +272,20 @@ async function searchTowns(){
  for(const el of js.elements||[]){
   if(!el.tags||!isFinite(el.lat))continue;let bd=1e18,bi=0;
   for(let i=0;i<tp.length;i++){const dx=(el.lon-tp[i].lon)*kx,dy=(el.lat-tp[i].lat)*ky,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
-  const d=Math.sqrt(bd);if(d>3)continue;
+  const d=Math.sqrt(bd);if(d>km)continue;
   found.push({label:el.tags['name:fr']||el.tags.name,lat:el.lat,lon:el.lon,d,near:tp[bi],ord:bi,place:el.tags.place,pop:+el.tags.population||0});
  }
- found.sort((a,b)=>a.ord-b.ord);
+ found.sort((a,b)=>a.ord-b.ord);st.rawKm=km;st.raw=found;
  const big=found.filter(t=>t.place==='city').sort((a,b)=>b.pop-a.pop).slice(0,5);
  for(const t of found)t.on=big.includes(t);
  st.towns=found;townsUI();render();
 }
+// changer la distance : on refiltre sans nouvelle recherche si on réduit, sinon on relance
+$('tKm').addEventListener('input',e=>{$('tKmv').textContent=e.target.value});
+$('tKm').addEventListener('change',e=>{const km=+e.target.value;if(!st.raw)return;
+ if(km<=st.rawKm){st.towns=st.raw.filter(t=>t.d<=km);townsUI();render()}else searchTowns()});
 function townsUI(){
- $('tList').innerHTML=st.towns.length?st.towns.map((t,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${t.on?'checked':''} aria-label="Afficher ${esc(t.label)}"><input type="text" data-i="${i}" value="${esc(t.label)}" aria-label="Nom affiché"><small>${t.d<1.2?'traversée':'à '+t.d.toFixed(1).replace('.',',')+' km'}</small></div>`).join(''):'Aucune ville trouvée à moins de 3 km de la trace.';
+ $('tList').innerHTML=st.towns.length?st.towns.map((t,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${t.on?'checked':''} aria-label="Afficher ${esc(t.label)}"><input type="text" data-i="${i}" value="${esc(t.label)}" aria-label="Nom affiché"><small>${t.d<1.2?'traversée':'à '+t.d.toFixed(1).replace('.',',')+' km'}</small></div>`).join(''):`Aucune ville trouvée à moins de ${$('tKm').value} km de la trace.`;
 }
 $('tSearch').onclick=searchTowns;
 $('tList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='checkbox'){st.towns[+i].on=e.target.checked;render()}});
@@ -472,7 +478,7 @@ async function decode(buf){
 
 // ---------- chargement ----------
 function load(g,fname){
- try{st.segs=g.segs;st.pwr=g.pwr||[];st.towns=[];$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
+ try{st.segs=g.segs;st.pwr=g.pwr||[];st.towns=[];st.raw=null;$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
   $('fname').textContent=fname;stats(g.segs,g.name);render();$('msg').textContent='';$('fallback').innerHTML=''}
  catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}
 }
