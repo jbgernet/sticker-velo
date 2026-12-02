@@ -134,7 +134,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
   <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
   <div class="row"><label for="cm">Couleur de la trace</label>
-   <select id="cm"><option value="solid">Couleur unie (choisie ci-dessus)</option><option value="slope">Selon la pente</option><option value="alt">Selon l'altitude</option><option value="pw">Selon la puissance</option><option value="spd">Selon la vitesse</option></select></div>
+   <select id="cm"><option value="solid">Couleur unie (choisie ci-dessus)</option><option value="slope">Selon la pente</option><option value="hill">Vallonnement (dénivelé par km)</option><option value="alt">Selon l'altitude</option><option value="pw">Selon la puissance</option><option value="eff">Efforts de puissance seulement</option><option value="spd">Selon la vitesse</option></select></div>
   <div class="row" id="ftpRow" hidden><label for="ftp">Ta FTP en watts (facultatif, pour colorer par zones Z1 à Z7)</label><input type="number" id="ftp" min="50" max="600" step="1" inputmode="numeric" placeholder="ex. 250"></div>
   <div class="row"><label class="chk"><input type="checkbox" id="pslope" checked> Profil de dénivelé coloré selon la pente</label></div>
   <div class="row"><label class="chk"><input type="checkbox" id="lg" checked> Légende des couleurs sur le sticker</label></div>
@@ -271,7 +271,10 @@ function stats(segs,name){
  recUI();
 }
 // ---------- analyse : pente, altitude, puissance, vitesse, montées ----------
-const SLC=[[-1/0,-2,'#6cc4ff','descente'],[-2,3,'#3ddc84','< 3 %'],[3,6,'#ffd21f','3–6 %'],[6,9,'#ff8a1f','6–9 %'],[9,12,'#ff3b30','9–12 %'],[12,1/0,'#c0177f','> 12 %']];
+// pente : plat neutre, montées du jaune au bordeaux, descentes en bleus
+const SLC=[[-1/0,-6,'#1f6fd6','< −6 %'],[-6,-1,'#7cc8ff','descente'],[-1,1,'#e6e6e6','plat'],[1,3,'#ffe066','1–3 %'],[3,6,'#ffb020','3–6 %'],[6,9,'#ff6a1f','6–9 %'],[9,12,'#e3262f','9–12 %'],[12,1/0,'#9b1060','> 12 %']];
+// vallonnement : dénivelé positif par km, sur une fenêtre glissante
+const VC=[[0,4,'#3ddc84','< 4 m/km'],[4,8,'#ffe066','4–8'],[8,12,'#ffb020','8–12'],[12,16,'#ff6a1f','12–16'],[16,1/0,'#e3262f','> 16 m/km']];
 const ZC=[[0,.55,'#9aa0a6','Z1'],[.55,.75,'#3b82f6','Z2'],[.75,.9,'#22c55e','Z3'],[.9,1.05,'#facc15','Z4'],[1.05,1.2,'#f97316','Z5'],[1.2,1.5,'#ef4444','Z6'],[1.5,1/0,'#a855f7','Z7']];
 const GST=[[61,220,132],[255,210,31],[255,59,48]];
 function grad(t){t=Math.max(0,Math.min(1,t));t=Math.round(t*15)/15;const u=t*2,i=Math.min(1,Math.floor(u)),f=u-i,a=GST[i],b=GST[i+1];return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')})`}
@@ -293,13 +296,26 @@ function analyse(segs){
  // valeurs par point
  for(let i=0;i<F.length;i++){const p=F[i];
   if(st.R){const R=st.R;p._a=R.E[Math.min(R.E.length-1,Math.round(p.cd/R.step))];p._s=R.G.length?R.G[Math.min(R.G.length-1,Math.floor(p.cd/100))]:0}
-  let t=0,c=0;for(let q=Math.max(0,i-15);q<=Math.min(F.length-1,i+15);q++)if(F[q].pw!=null){t+=F[q].pw;c++}p._p=c?t/c:null;
-  const lo=F[Math.max(0,i-5)],hi=F[Math.min(F.length-1,i+5)];p._v=lo.t!=null&&hi.t!=null&&hi.t>lo.t?(hi.cd-lo.cd)/((hi.t-lo.t)/1000)*3.6:null;
+
  }
- st.rng={alt:[pct(F.map(p=>p._a),0),pct(F.map(p=>p._a),1)],pw:[pct(F.map(p=>p._p),.05),pct(F.map(p=>p._p),.95)],spd:[pct(F.map(p=>p._v),.05),pct(F.map(p=>p._v),.95)]};
- const ok={solid:1,slope:!!st.R,alt:!!st.R,pw:st.rng.pw[0]!=null,spd:st.rng.spd[0]!=null};
+ // moyennes glissantes sur une distance : ~1 km pour 250 km (lisible à l'échelle du sticker), plus court pour les efforts
+ const win=(half,get,set)=>{let a=0,b=0,t=0,c=0;for(let i=0;i<F.length;i++){const x=F[i].cd;
+   while(b<F.length&&F[b].cd<=x+half){const v=get(F[b]);if(v!=null){t+=v;c++}b++}
+   while(F[a].cd<x-half){const v=get(F[a]);if(v!=null){t-=v;c--}a++}
+   set(F[i],c?t/c:null)}};
+ const Wp=Math.max(200,cd/250)/2,We=Math.max(150,cd/700)/2;
+ win(Wp,p=>p.pw,(p,v)=>p._p=v);win(We,p=>p.pw,(p,v)=>p._e=v);
+ {let a=0,b=0;for(let i=0;i<F.length;i++){const x=F[i].cd;while(b<F.length-1&&F[b].cd<x+Wp)b++;while(a<i&&F[a].cd<x-Wp)a++;
+  const lo=F[a],hi=F[b];F[i]._v=lo.t!=null&&hi.t!=null&&hi.t>lo.t?(hi.cd-lo.cd)/((hi.t-lo.t)/1000)*3.6:null}}
+ // vallonnement : D+ par km sur une fenêtre de max(3 km, longueur/25), ~10 km pour 250 km
+ if(st.R){const E=st.R.E,up=new Float64Array(E.length);for(let k=1;k<E.length;k++)up[k]=up[k-1]+Math.max(0,E[k]-E[k-1]);
+  const hw=Math.max(3000,cd/25)/2,stp=st.R.step;
+  for(const p of F){const k0=Math.max(0,Math.round((p.cd-hw)/stp)),k1=Math.min(E.length-1,Math.round((p.cd+hw)/stp));p._h=k1>k0?(up[k1]-up[k0])/((k1-k0)*stp/1000):0}}
+ st.rng={alt:[pct(F.map(p=>p._a),0),pct(F.map(p=>p._a),1)],pw:[pct(F.map(p=>p._p),.05),pct(F.map(p=>p._p),.95)],spd:[pct(F.map(p=>p._v),.05),pct(F.map(p=>p._v),.95)],
+  eff:[pct(F.map(p=>p._e),.8),pct(F.map(p=>p._e),.99)]};
+ const ok={solid:1,slope:!!st.R,hill:!!st.R,alt:!!st.R,pw:st.rng.pw[0]!=null,eff:st.rng.pw[0]!=null,spd:st.rng.spd[0]!=null};
  for(const o of $('cm').options)o.disabled=!ok[o.value];
- if(!ok[$('cm').value])$('cm').value='solid';st.cm=$('cm').value;$('ftpRow').hidden=st.cm!=='pw';
+ if(!ok[$('cm').value])$('cm').value='solid';st.cm=$('cm').value;$('ftpRow').hidden=!['pw','eff'].includes(st.cm);
  // montées
  st.climbs=st.R?findClimbs(st.R.E,st.R.step).map((c,i)=>{const pk=F.reduce((b,p)=>Math.abs(p.cd-c.e)<Math.abs(b.cd-c.e)?p:b,F[0]);
   return {...c,label:`${(c.len/1000).toFixed(1).replace('.',',')} km à ${c.grade.toFixed(1).replace('.',',')} %`,lat:pk.lat,lon:pk.lon,key:'c'+i,on:false}}):[];
@@ -332,28 +348,35 @@ function colOf(p){const m=st.cm,r=st.rng;
  if(m==='alt')return grad((p._a-r.alt[0])/((r.alt[1]-r.alt[0])||1));
  if(m==='pw'){if(p._p==null)return '#9aa0a6';const f=+$('ftp').value;if(f>0){const z=p._p/f;return ZC.find(c=>z>=c[0]&&z<c[1])[2]}return grad((p._p-r.pw[0])/((r.pw[1]-r.pw[0])||1))}
  if(m==='spd')return p._v==null?'#9aa0a6':grad((p._v-r.spd[0])/((r.spd[1]-r.spd[0])||1));
+ if(m==='hill')return grad((p._h??0)/20); // dégradé continu : pas de clignotement aux seuils
+ if(m==='eff'){if(p._e==null)return null;const f=+$('ftp').value;
+  if(f>0){const z=p._e/f;return z>=.9?ZC.find(c=>z>=c[0]&&z<c[1])[2]:null}
+  return p._e>=r.eff[0]?grad(0.5+0.5*(p._e-r.eff[0])/((r.eff[1]-r.eff[0])||1)):null}
 }
-function drawColored(ctx,pj){
+function drawColored(ctx,pj,TC){
  const tot=st.F.length,stp=Math.max(1,Math.floor(tot/6000)),SEG=st.segs.map(s=>{const a=s.filter((_,i)=>i%stp===0||i===s.length-1);return a.map(p=>({q:pj(merc(p)),c:colOf(p)}))});
  const all=()=>{ctx.beginPath();for(const s of SEG)s.forEach((o,i)=>i?ctx.lineTo(o.q[0],o.q[1]):ctx.moveTo(o.q[0],o.q[1]))};
  if(st.sh){ctx.save();ctx.strokeStyle='rgba(0,0,0,.3)';all();ctx.stroke();ctx.restore()}
  ctx.save();ctx.shadowColor='transparent';
- for(const s of SEG){let i=0;while(i<s.length-1){const c=s[i+1].c;ctx.beginPath();ctx.moveTo(s[i].q[0],s[i].q[1]);let j=i+1;while(j<s.length&&s[j].c===c){ctx.lineTo(s[j].q[0],s[j].q[1]);j++}ctx.strokeStyle=c;ctx.stroke();i=j-1}}
+ if(st.cm==='eff'){ctx.strokeStyle=ctx.fillStyle;all();ctx.stroke();ctx.lineWidth=st.w*1.6}
+ for(const s of SEG){let i=0;while(i<s.length-1){const c=s[i+1].c;if(c==null){i++;continue}ctx.beginPath();ctx.moveTo(s[i].q[0],s[i].q[1]);let j=i+1;while(j<s.length&&s[j].c===c){ctx.lineTo(s[j].q[0],s[j].q[1]);j++}ctx.strokeStyle=c;ctx.stroke();i=j-1}}
  ctx.restore();
 }
 // rangées de légende : [type, données]
 function legendRows(prof){
  if(!$('lg').checked)return [];const R=[],m=st.cm,f=+$('ftp').value;
- if(m==='slope'||(prof&&$('pslope').checked&&st.R))R.push(['chips',SLC.map(c=>[c[2],c[3]])]);
+ if(m==='slope'||(prof&&$('pslope').checked&&st.R)){const L=SLC.map(c=>[c[2],c[3]]);R.push(['chips',L.slice(0,4)],['chips',L.slice(4)])}
  if(m==='alt')R.push(['grad','Altitude',Math.round(st.rng.alt[0])+' m',Math.round(st.rng.alt[1])+' m']);
  if(m==='pw')R.push(f>0?['chips',ZC.map(c=>[c[2],c[3]])]:['grad','Puissance',Math.round(st.rng.pw[0])+' W',Math.round(st.rng.pw[1])+' W']);
+ if(m==='hill')R.push(['grad','Vallonnement','0','20 m/km']);
+ if(m==='eff')R.push(f>0?['chips',ZC.slice(3).map(c=>[c[2],c[3]+(c[3]==='Z4'?' (≥ 90 % FTP)':'')])]:['grad','Efforts',Math.round(st.rng.eff[0])+' W',Math.round(st.rng.eff[1])+' W']);
  if(m==='spd')R.push(['grad','Vitesse',Math.round(st.rng.spd[0])+' km/h',Math.round(st.rng.spd[1])+' km/h']);
  return R;
 }
 function drawLegend(ctx,rows,x,y,w,ink,TC){
  rows.forEach((r,ri)=>{const cy=y+ri*58+34;ctx.textAlign='left';
   if(r[0]==='chips'){let fs=28;const items=r[1];let tw;
-   do{ctx.font=`600 ${fs}px ${BF}`;tw=items.reduce((a,[,l])=>a+36+ctx.measureText(l).width+26,-26);fs-=2}while(tw>w&&fs>18);
+   do{ctx.font=`600 ${fs}px ${BF}`;tw=items.reduce((a,[,l])=>a+36+ctx.measureText(l).width+26,-26);fs-=2}while(tw>w&&fs>22);
    let cx=x+(w-tw)/2;for(const [c,l] of items){ctx.save();ctx.shadowColor='transparent';ctx.fillStyle=c;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(cx,cy-20,28,22,6);else ctx.rect(cx,cy-20,28,22);ctx.fill();ctx.restore();
     ink(TC);ctx.fillText(l,cx+36,cy);cx+=36+ctx.measureText(l).width+26}}
   else{ctx.font=`600 28px ${BF}`;const [,t,a,b]=r,bw=Math.min(380,w*0.42),wt=ctx.measureText(t+'  ').width,wa=ctx.measureText(a+' ').width,wb=ctx.measureText(' '+b).width,tw=wt+wa+bw+wb;
@@ -510,7 +533,7 @@ function drawSticker(cv){
   const S=P.map(s=>dp(s.map(pj),trace.eps));
   const path=()=>{ctx.beginPath();for(const s of S)s.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b))};
   ctx.lineWidth=st.w;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=TC;
-  if(st.cm&&st.cm!=='solid'&&st.F)drawColored(ctx,pj);
+  if(st.cm&&st.cm!=='solid'&&st.F){ctx.fillStyle=X?XR:TC;drawColored(ctx,pj,TC)}
   else if(X){ctx.strokeStyle=XR;path();ctx.stroke();ctx.save();ctx.shadowColor='transparent';ctx.strokeStyle=XG;ctx.lineCap='butt';const L=Math.max(st.w*2.2,10);ctx.setLineDash([L,L]);path();ctx.stroke();ctx.restore()}
   else{path();ctx.stroke()}
   if(st.mk){const a=S[0][0],l2=S[S.length-1],b=l2[l2.length-1];
@@ -676,7 +699,7 @@ $('mk').onchange=e=>{st.mk=e.target.checked;render()};
 $('sh').onchange=e=>{st.sh=e.target.checked;render()};
 $('tc').onchange=e=>{st.tc=e.target.value;render()};
 $('cProf').addEventListener('change',render);
-$('cm').onchange=e=>{st.cm=e.target.value;$('ftpRow').hidden=st.cm!=='pw';render()};
+$('cm').onchange=e=>{st.cm=e.target.value;$('ftpRow').hidden=!['pw','eff'].includes(st.cm);render()};
 try{const f=localStorage.getItem('sv-ftp');if(f)$('ftp').value=f}catch(e){}
 $('ftp').addEventListener('input',e=>{try{localStorage.setItem('sv-ftp',e.target.value)}catch(_){}render()});
 $('pslope').addEventListener('change',render);$('lg').addEventListener('change',render);
