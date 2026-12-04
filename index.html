@@ -166,10 +166,14 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  </div>
  <div class="card" id="pwCard" hidden>
   <h2>Puissance</h2>
+  <div class="row"><label class="chk"><input type="checkbox" id="pwOn"> Afficher la puissance sur le sticker (meilleurs efforts, temps par zone)</label>
+   <p class="note" style="margin:0">La puissance moyenne se règle à part, dans « Contenu du sticker ».</p></div>
+  <div id="pwOpts" hidden>
   <div class="row"><label for="ftp">Ta FTP en watts (pour les zones)</label><input type="number" id="ftp" min="50" max="600" step="1" inputmode="numeric" placeholder="ex. 250"></div>
   <div class="row"><label class="chk"><input type="checkbox" id="zbar" checked> Barre « temps par zone » sur le sticker</label><p class="note" id="zNote" style="margin:0">Saisis ta FTP pour afficher la barre.</p></div>
   <label style="margin-top:6px">Meilleurs efforts à surligner sur la trace</label>
   <div id="efList" class="tlist" style="margin-top:4px"></div>
+  </div>
  </div>
  <div class="card" id="recCard" hidden>
   <h2>Records de puissance</h2>
@@ -542,7 +546,7 @@ function drawSticker(cv){
   if(on('Start'))towns.unshift({label:$('fStart').value.trim(),a:f,se:1,key:'start'});
   if(on('End'))towns.push({label:$('fEnd').value.trim(),a:e,se:1,key:'end'})}
  for(const c of st.climbs||[])if(c.on&&c.label.trim())towns.push({label:c.label.trim(),a:{lat:c.lat,lon:c.lon},key:c.key,climb:1});
- for(const e of st.eff||[])if(e.on&&e.label.trim())towns.push({label:e.label.trim(),a:e.a,key:e.key,eff:1});
+ if($('pwOn').checked)for(const e of st.eff||[])if(e.on&&e.label.trim())towns.push({label:e.label.trim(),a:e.a,key:e.key,eff:1});
  ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
  let trace=null,th=0;
  if(st.segs.length){
@@ -555,7 +559,7 @@ function drawSticker(cv){
  }
  const pH=$('cProf').checked&&!$('rowProf').hidden&&st.prof&&st.prof.length>1?200:0;
  const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
- const LR=legendRows(!!pH),LH=LR.length?LR.length*58:0,ZH=$('zbar').checked&&!$('pwCard').hidden&&zoneTimes()?124:0;
+ const LR=legendRows(!!pH),LH=LR.length?LR.length*58:0,ZH=$('pwOn').checked&&$('zbar').checked&&!$('pwCard').hidden&&zoneTimes()?124:0;
  const blocks=[tH,th,pH,LH,ZH,sH].filter(Boolean);
  const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0));
  cv.width=W;cv.height=Math.max(H,200);ctx.clearRect(0,0,W,cv.height);
@@ -574,7 +578,7 @@ function drawSticker(cv){
   else{path();ctx.stroke()}
   // efforts surlignés : trait plus épais dans une couleur qui tranche avec la trace
   const EC=st.cm!=='solid'?'#ffffff':(X||['#ff6a1a','#ff3d8b','#e3262f','#ffd21f'].includes(st.color)?'#2ee6ff':'#ff3b30');
-  for(const e of st.eff||[])if(e.on){ctx.save();ctx.lineWidth=st.w*1.7;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=EC;ctx.beginPath();e.pts.forEach((p,i)=>{const [a,b]=pj(merc(p));i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke();ctx.restore()}
+  if($('pwOn').checked)for(const e of st.eff||[])if(e.on){ctx.save();ctx.lineWidth=st.w*1.7;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=EC;ctx.beginPath();e.pts.forEach((p,i)=>{const [a,b]=pj(merc(p));i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke();ctx.restore()}
   if(st.mk){const a=S[0][0],l2=S[S.length-1],b=l2[l2.length-1];
    ctx.lineWidth=st.w*0.55;ctx.strokeStyle=TR;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.stroke();
    ctx.fillStyle=X?XG:TR;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill()}
@@ -747,6 +751,7 @@ $('tc').onchange=e=>{st.tc=e.target.value;render()};
 $('cProf').addEventListener('change',render);
 $('cm').onchange=e=>{st.cm=e.target.value;render()};
 $('zbar').addEventListener('change',render);
+$('pwOn').addEventListener('change',e=>{$('pwOpts').hidden=!e.target.checked;render()});
 try{const f=localStorage.getItem('sv-ftp');if(f)$('ftp').value=f}catch(e){}
 $('ftp').addEventListener('input',e=>{try{localStorage.setItem('sv-ftp',e.target.value)}catch(_){}render()});
 $('pslope').addEventListener('change',render);$('lg').addEventListener('change',render);
