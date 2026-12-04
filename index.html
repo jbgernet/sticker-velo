@@ -31,7 +31,41 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system
 .top .in,.main{max-width:1240px;margin:0 auto}
 h1{font:700 clamp(34px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
 .top p{margin:0;max-width:62ch;font-size:17px}
-.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;padding-top:clamp(16px,2.5vw,32px)}
+.top{padding-top:clamp(18px,3vw,32px)}
+.top h1{font-size:clamp(28px,4.2vw,44px)}
+.stage{position:sticky;top:12px;z-index:15}
+.stage .prev{max-height:calc(100vh - 110px)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn.big{flex:1 1 220px}
+.panel{display:grid;gap:14px}
+.tpl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tpl button{text-align:left;padding:10px 12px;min-height:60px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:15px Barlow,sans-serif}
+.tpl button b{display:block;font-size:16px}.tpl button span{font-size:13px;color:var(--soft)}
+.tpl button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.sec{background:var(--card);border-radius:14px}
+.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin-left:4px;transition:transform .15s}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec>summary span{flex:1}
+.sec>summary em{font:500 13px Barlow,sans-serif;font-style:normal;color:var(--soft);background:var(--bg);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.sec>summary em.on{background:#151515;color:#fff}
+:root[data-theme=dark] .sec>summary em.on{background:var(--y);color:#151515}
+.sec>:not(summary){margin-left:18px;margin-right:18px}.sec>:last-child{margin-bottom:18px}
+.sec>.note:first-of-type{margin-top:0}
+.dl{position:sticky;bottom:0;z-index:12;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.dl .msg{margin:6px 0 0}
+@media(max-width:860px){
+ .main{grid-template-columns:minmax(0,1fr);gap:14px}
+ .stage{top:0;margin:0 calc(-1*max(5vw,16px));padding:8px max(5vw,16px);background:var(--bg);box-shadow:0 8px 14px -12px rgba(0,0,0,.5)}
+ .stage .prev{aspect-ratio:auto;max-height:none;padding:2%}
+ .stage .prev{height:33vh}
+ .tools{margin-top:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tools .btn.sm{flex:none;min-height:34px;font-size:13px;padding:0 10px}
+ .hm{display:none}
+ .dl{padding:8px 0 calc(8px + env(safe-area-inset-bottom))}.dl .acts{flex-wrap:nowrap}.dl .btn{min-height:46px}.dl .btn.big{flex:1 1 auto}
+}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;transition:border-color .15s,background .15s}
 .drop.over{border-color:var(--y);background:light-dark(#fffbe6,#2a2508)}
@@ -94,7 +128,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  background-color:#cfcfcf;background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);background-size:16px 16px;background-position:0 0,8px 8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .mini.dark{background-color:#262626;background-image:linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%),linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%)}
 .mini canvas{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain}
-@media(min-width:861px){.main>section{position:sticky;top:16px}.prev{max-height:calc(100vh - 150px)}}
+
 #fallback img{max-width:100%;background:#ccc;border-radius:8px;margin-top:10px}
 </style>
 </head>
@@ -105,92 +139,116 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 </div></header>
 
 <main class="band main">
-<section>
+<section class="stage" id="stage" aria-label="Aperçu">
+ <div class="prev" id="prev"><canvas id="cv" aria-label="Aperçu du sticker"></canvas></div>
+ <div class="tools">
+  <button class="btn sm" id="bgt">Fond sombre</button>
+  <button class="btn sm" id="mvBtn" aria-pressed="false">Déplacer les noms</button>
+  <button class="btn sm" id="mvReset">Positions auto</button>
+ </div>
+ <p class="note" id="mvHelp" hidden>Fais glisser un nom (encadré en pointillés) avec le doigt ou la souris, puis touche « Terminer ».</p>
+</section>
+
+<div class="panel">
  <div class="drop" id="drop">
   <div class="t"><b id="fname">Exemple chargé (trace fictive)</b><small>Glisse un fichier .gpx ou .fit ici, ou choisis-le.</small></div>
   <input type="file" id="file" accept=".gpx,.fit,.gz,application/gpx+xml" hidden>
   <button class="btn pri" id="pick">Choisir un fichier</button>
  </div>
- <div class="prev" id="prev"><canvas id="cv" aria-label="Aperçu du sticker"></canvas></div>
- <p class="note">Le damier représente la transparence. <button class="btn" id="bgt" style="min-height:36px;padding:0 10px;font-size:14px;margin-left:6px">Aperçu sur fond sombre</button></p>
- <div class="acts" style="margin-top:8px"><button class="btn" id="mvBtn" aria-pressed="false">Déplacer les noms</button><button class="btn" id="mvReset">Positions automatiques</button></div>
- <p class="note" id="mvHelp" hidden>Fais glisser un nom de ville (encadré en pointillés) avec le doigt ou la souris. Touche « Terminer » quand c'est bon.</p>
- <div id="recWrap" hidden><h2 class="ph">Image des records de puissance</h2><div class="prev sq" id="prev2"><canvas id="cv2" aria-label="Aperçu des records de puissance"></canvas></div></div>
-</section>
 
-<aside class="panel">
  <div class="card">
-  <h2>Style</h2>
-  <div class="row"><label for="ft">Police du titre et des chiffres</label>
-   <select id="ft"></select></div>
-  <div class="row"><label>Couleur</label>
-   <div class="sw" id="sw"></div></div>
-  <div class="row"><label for="tc">Couleur du texte</label>
-   <select id="tc"><option value="auto">Comme la trace (Noël : rouge et vert)</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
-  <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label>
-   <input type="range" id="w" min="3" max="30" step="1" value="12"></div>
-  <div class="row"><label for="sm">Lissage : <span id="smv"></span></label>
-   <input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
-  <div class="row"><label for="cm">Couleur de la trace</label>
-   <select id="cm"><option value="solid">Couleur unie (choisie ci-dessus)</option><option value="hill">Vallonnement (dénivelé par km)</option><option value="int">Intensité (puissance moyenne par 5 km)</option><option value="alt">Selon l'altitude</option><option value="spd">Selon la vitesse</option></select></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="pslope" checked> Profil de dénivelé coloré selon la pente</label></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="lg" checked> Légende des couleurs sur le sticker</label></div>
+  <h2>Modèle</h2>
+  <div class="tpl" id="tpl">
+   <button type="button" data-t="simple" aria-pressed="false"><b>Simple</b><span>Trace et chiffres</span></button>
+   <button type="button" data-t="flandrienne" aria-pressed="false"><b>Classique flandrienne</b><span>Vallonnement, montées, profil</span></button>
+   <button type="button" data-t="entrainement" aria-pressed="false"><b>Entraînement</b><span>Intensité, zones, efforts</span></button>
+   <button type="button" data-t="noel" aria-pressed="false"><b>Noël</b><span>Pointillés rouge et vert</span></button>
+  </div>
+  <p class="note">Un modèle règle tout d'un coup, puis tu ajustes. Tes derniers réglages sont retenus pour la prochaine sortie.</p>
  </div>
+
  <div class="card">
-  <h2>Contenu du sticker</h2>
-  <p class="note" style="margin:-4px 0 12px">Les valeurs sont calculées depuis le fichier ; tu peux les corriger. Décoche ce que tu ne veux pas afficher.</p>
+  <h2>L'essentiel</h2>
   <div class="fld"><label for="fTitle">Titre</label><div class="ln"><input type="checkbox" id="cTitle" checked aria-label="Afficher le titre"><input type="text" id="fTitle" value="Bruxelles – Ostende"></div></div>
   <div class="fld"><label for="fSub">Sous-titre</label><div class="ln"><input type="checkbox" id="cSub" checked aria-label="Afficher le sous-titre"><input type="text" id="fSub"></div></div>
   <div class="fld"><label for="fStart" id="lStart">Ville de départ</label><div class="ln"><input type="checkbox" id="cStart" checked aria-label="Afficher la ville de départ"><input type="text" id="fStart" placeholder="ex. Bruxelles"></div></div>
   <div class="fld" id="rowEnd"><label for="fEnd">Ville d'arrivée</label><div class="ln"><input type="checkbox" id="cEnd" checked aria-label="Afficher la ville d'arrivée"><input type="text" id="fEnd" placeholder="ex. Ostende"></div></div>
+  <div class="row"><label>Couleur</label><div class="sw" id="sw"></div></div>
+  <div class="row"><label for="cm">Coloration de la trace</label>
+   <select id="cm"><option value="solid">Couleur unie</option><option value="hill">Vallonnement (dénivelé par km)</option><option value="int">Intensité (puissance moyenne par 5 km)</option><option value="alt">Altitude</option><option value="spd">Vitesse</option></select></div>
+ </div>
+
+ <details class="sec">
+  <summary><span>Chiffres</span><em id="sumNum"></em></summary>
+  <p class="note">Calculés depuis le fichier, modifiables. Décoche ce que tu ne veux pas afficher.</p>
   <div class="fld"><label for="fDist">Distance</label><div class="ln"><input type="checkbox" id="cDist" checked aria-label="Afficher la distance"><input type="text" id="fDist"></div></div>
   <div class="fld"><label for="fTime">Temps</label><div class="ln"><input type="checkbox" id="cTime" checked aria-label="Afficher le temps"><input type="text" id="fTime"></div>
    <select id="tMode" aria-label="Type de temps" style="margin-top:8px"><option value="dev">Temps du compteur (chrono, pauses exclues)</option><option value="mov">Temps de roulage (sans les arrêts)</option><option value="tot">Temps total (avec les arrêts)</option></select></div>
   <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
   <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div></div>
+ </details>
+
+ <details class="sec">
+  <summary><span>Profil et légende</span><em id="sumProf"></em></summary>
   <div class="row" id="rowProf"><label class="chk"><input type="checkbox" id="cProf" checked> Profil de dénivelé sous la trace</label></div>
- </div>
- <div class="card">
-  <h2>Villes sur le parcours</h2>
-  <p class="note" style="margin:-4px 0 12px">Cherche dans OpenStreetMap les villes traversées ou proches de la trace. Seul le rectangle de la zone est envoyé, pas ta trace. Le nom est modifiable.</p>
+  <div class="row"><label class="chk"><input type="checkbox" id="pslope" checked> Profil coloré selon la pente</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="lg" checked> Légende des couleurs</label></div>
+ </details>
+
+ <details class="sec">
+  <summary><span>Villes de passage</span><em id="sumTown"></em></summary>
+  <p class="note">Cherche dans OpenStreetMap les villes traversées ou proches de la trace. Seul le rectangle de la zone est envoyé, pas ta trace. Le nom est modifiable.</p>
   <div class="row"><label for="tKm">Distance maximale de la trace : <span id="tKmv">3</span> km</label><input type="range" id="tKm" min="1" max="20" step="1" value="3"></div>
   <div class="acts" style="align-items:center"><button class="btn" id="tSearch">Chercher les villes</button><label class="chk" style="margin:0"><input type="checkbox" id="tVil"> Inclure les villages</label></div>
   <div id="tList" class="tlist"></div>
- </div>
- <div class="card" id="clCard" hidden>
-  <h2>Montées</h2>
-  <p class="note" style="margin:-4px 0 12px">Détectées à partir de l'altitude : au moins 25 m de dénivelé et 3 % de moyenne. Coche celles à afficher (triangle au sommet). L'étiquette est modifiable, par exemple « Vieux Quaremont ».</p>
+ </details>
+
+ <details class="sec" id="clCard" hidden>
+  <summary><span>Montées</span><em id="sumCl"></em></summary>
+  <p class="note">Détectées à partir de l'altitude : au moins 25 m de dénivelé et 3 % de moyenne. Coche celles à afficher (triangle au sommet). L'étiquette est modifiable, par exemple « Vieux Quaremont ».</p>
   <div id="clList" class="tlist"></div>
- </div>
- <div class="card" id="pwCard" hidden>
-  <h2>Puissance</h2>
+ </details>
+
+ <details class="sec" id="pwCard" hidden>
+  <summary><span>Puissance</span><em id="sumPw"></em></summary>
   <div class="row"><label class="chk"><input type="checkbox" id="pwOn"> Afficher la puissance sur le sticker (meilleurs efforts, temps par zone)</label>
-   <p class="note" style="margin:0">La puissance moyenne se règle à part, dans « Contenu du sticker ».</p></div>
+   <p class="note" style="margin:0">La puissance moyenne se règle à part, dans « Chiffres ».</p></div>
   <div id="pwOpts" hidden>
   <div class="row"><label for="ftp">Ta FTP en watts (pour les zones)</label><input type="number" id="ftp" min="50" max="600" step="1" inputmode="numeric" placeholder="ex. 250"></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="zbar" checked> Barre « temps par zone » sur le sticker</label><p class="note" id="zNote" style="margin:0">Saisis ta FTP pour afficher la barre.</p></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="zbar" checked> Barre « temps par zone »</label><p class="note" id="zNote" style="margin:0">Saisis ta FTP pour afficher la barre.</p></div>
   <label style="margin-top:6px">Meilleurs efforts à surligner sur la trace</label>
   <div id="efList" class="tlist" style="margin-top:4px"></div>
   </div>
- </div>
- <div class="card" id="recCard" hidden>
-  <h2>Records de puissance</h2>
-  <p class="note" style="margin:-4px 0 12px">Meilleure puissance moyenne de la sortie sur chaque durée. Coche celles à afficher sur la seconde image.</p>
+ </details>
+
+ <details class="sec">
+  <summary><span>Typographie et trait</span><em id="sumTy"></em></summary>
+  <div class="row"><label for="ft">Police du titre et des chiffres</label><select id="ft"></select></div>
+  <div class="row"><label for="tc">Couleur du texte</label>
+   <select id="tc"><option value="auto">Comme la trace (Noël : rouge et vert)</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
+  <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label><input type="range" id="w" min="3" max="30" step="1" value="12"></div>
+  <div class="row"><label for="sm">Lissage : <span id="smv"></span></label><input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
+ </details>
+
+ <details class="sec" id="recCard" hidden>
+  <summary><span>Image des records de puissance</span><em>2ᵉ image</em></summary>
+  <p class="note">Meilleure puissance moyenne de la sortie sur chaque durée. Coche celles à afficher.</p>
   <div id="recList" class="rgrid"></div>
- </div>
- <div class="card">
-  <h2>Télécharger</h2>
+  <div id="recWrap" hidden><div class="prev sq" id="prev2"><canvas id="cv2" aria-label="Aperçu des records de puissance"></canvas></div></div>
+  <div class="acts" style="margin-top:12px"><button class="btn pri" id="dRec" hidden>Télécharger les records (PNG)</button></div>
+ </details>
+
+ <div class="dl">
   <div class="acts">
-   <button class="btn pri" id="dPng">Sticker PNG (Instagram)</button>
-   <button class="btn pri" id="dRec" hidden>Records PNG</button>
-   <button class="btn" id="dSvg">Trace seule en SVG (Canva)</button>
+   <button class="btn pri big" id="dPng">Télécharger le sticker<span class="hm"> (PNG)</span></button>
+   <button class="btn" id="dSvg">Trace seule<span class="hm"> (SVG, Canva)</span></button>
   </div>
   <p class="msg" id="msg"></p>
   <div id="fallback"></div>
  </div>
-</aside>
+</div>
 </main>
 
 <section class="band" style="padding-top:0">
@@ -206,7 +264,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  </div>
 </section>
 
-<button type="button" class="mini" id="mini" hidden aria-label="Revenir à l'aperçu"><canvas id="cvm"></canvas></button>
+<div id="mini" hidden></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -359,6 +417,7 @@ function analyse(segs){
  const av=avg.filter(v=>v!=null);st.rng.int=av.length?[Math.min(...av),Math.max(...av)]:[null,null];st.chunkKm=cs/1000;
  const ok={solid:1,hill:!!st.R,int:st.rng.int[0]!=null,alt:!!st.R,spd:st.rng.spd[0]!=null};
  for(const o of $('cm').options)o.disabled=!ok[o.value];
+ if(st._cmSaved&&ok[st._cmSaved])$('cm').value=st._cmSaved;
  if(!ok[$('cm').value])$('cm').value='solid';st.cm=$('cm').value;
  // montées
  st.climbs=st.R?findClimbs(st.R.E,st.R.step).map((c,i)=>{const pk=F.reduce((b,p)=>Math.abs(p.cd-c.e)<Math.abs(b.cd-c.e)?p:b,F[0]);
@@ -670,8 +729,44 @@ function render(){
  for(const k of KEYS)$('f'+k).disabled=!$('c'+k).checked;
  $('zNote').hidden=+$('ftp').value>0;
  drawSticker($('cv'));if(!$('recWrap').hidden)drawRec($('cv2'));
- if(!$('mini').hidden)miniDraw();
+ sums();saveSettings();
 }
+// ---------- indicateurs des sections repliées ----------
+function sums(){
+ const set=(id,txt,on)=>{const e=$(id);if(e){e.textContent=txt;e.classList.toggle('on',!!on)}},pl=(n,w)=>n?`${n} ${w}${n>1?'s':''}`:'aucune';
+ const nums=['Dist','Time','Ele','Pow'].filter(k=>$('c'+k).checked&&!$('c'+k).closest('[hidden]')).length;
+ set('sumNum',nums?`${nums} affiché${nums>1?'s':''}`:'aucun',nums);
+ const pr=$('cProf').checked&&!$('rowProf').hidden;set('sumProf',pr?'profil affiché':'masqué',pr);
+ const nt=(st.towns||[]).filter(t=>t.on).length;set('sumTown',pl(nt,'affichée'),nt);
+ const nc=(st.climbs||[]).filter(c=>c.on).length;set('sumCl',pl(nc,'affichée'),nc);
+ const pw=$('pwOn').checked;set('sumPw',pw?'affichée':'désactivée',pw);
+ set('sumTy',FONTS[FI][0].split(' — ')[0],0);
+}
+// ---------- modèles et réglages retenus ----------
+const CHK=['cSub','cDist','cTime','cEle','cPow','cProf','pslope','lg','pwOn','zbar'];
+const TPL={
+ simple:{color:'#ffffff',tc:'auto',fi:0,cm:'solid',w:12,mk:true,sh:true,cProf:false,lg:false,pwOn:false,cPow:false,climbs:0},
+ flandrienne:{color:'#ffffff',tc:'auto',fi:1,cm:'hill',w:10,mk:true,sh:true,cProf:true,pslope:true,lg:true,pwOn:false,cPow:false,climbs:4},
+ entrainement:{color:'#ffffff',tc:'auto',fi:3,cm:'int',w:10,mk:true,sh:true,cProf:true,pslope:false,lg:true,pwOn:true,zbar:true,cPow:true,climbs:0},
+ noel:{color:'xmas',tc:'auto',fi:6,cm:'solid',w:14,mk:true,sh:true,cProf:false,lg:false,pwOn:false,cPow:false,climbs:0}};
+let ready=false;
+function getSettings(){const o={color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,sh:st.sh};for(const k of CHK)o[k]=$(k).checked;return o}
+function saveSettings(){if(!ready)return;try{localStorage.setItem('sv-settings',JSON.stringify(getSettings()))}catch(e){}}
+function applySettings(o){
+ if(o.color){st.color=o.color;for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===o.color)}
+ if(o.tc){st.tc=o.tc;$('tc').value=o.tc}
+ if(o.w){st.w=o.w;$('w').value=o.w}if(o.sm!=null){st.sm=o.sm;$('sm').value=o.sm}
+ if(o.mk!=null){st.mk=o.mk;$('mk').checked=o.mk}if(o.sh!=null){st.sh=o.sh;$('sh').checked=o.sh}
+ for(const k of CHK)if(o[k]!=null)$(k).checked=o[k];
+ $('pwOpts').hidden=!$('pwOn').checked;
+ if(o.cm){const op=$('cm').querySelector(`option[value="${o.cm}"]`);if(op&&!op.disabled){$('cm').value=o.cm;st.cm=o.cm}}
+ if(o.climbs!=null&&st.climbs){for(const c of st.climbs)c.on=false;[...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,o.climbs).forEach(c=>c.on=true);clUI()}
+ if(o.fi!=null&&FONTS[o.fi]){$('ft').value=o.fi;$('ft').onchange({target:{value:o.fi}})}else render();
+}
+$('tpl').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
+ for(const x of $('tpl').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);applySettings(TPL[b.dataset.t])});
+// un réglage fait à la main : le modèle n'est plus « actif »
+document.querySelector('.panel').addEventListener('change',e=>{if(!e.target.closest('#tpl'))for(const x of $('tpl').querySelectorAll('button'))x.setAttribute('aria-pressed','false')});
 
 // ---------- FIT (binaire Garmin / Wahoo / Strava) ----------
 function parseFit(buf){
@@ -749,14 +844,14 @@ $('mk').onchange=e=>{st.mk=e.target.checked;render()};
 $('sh').onchange=e=>{st.sh=e.target.checked;render()};
 $('tc').onchange=e=>{st.tc=e.target.value;render()};
 $('cProf').addEventListener('change',render);
-$('cm').onchange=e=>{st.cm=e.target.value;render()};
+$('cm').onchange=e=>{st.cm=st._cmSaved=e.target.value;render()};
 $('zbar').addEventListener('change',render);
 $('pwOn').addEventListener('change',e=>{$('pwOpts').hidden=!e.target.checked;render()});
 try{const f=localStorage.getItem('sv-ftp');if(f)$('ftp').value=f}catch(e){}
 $('ftp').addEventListener('input',e=>{try{localStorage.setItem('sv-ftp',e.target.value)}catch(_){}render()});
 $('pslope').addEventListener('change',render);$('lg').addEventListener('change',render);
 for(const k of KEYS){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
-$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('mini').classList.toggle('dark',d);$('prev2').classList.toggle('dark',d);$('bgt').textContent=d?'Aperçu sur fond clair':'Aperçu sur fond sombre'};
+$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('prev2').classList.toggle('dark',d);$('bgt').textContent=d?'Fond clair':'Fond sombre'};
 
 // ---------- export ----------
 function pngBlob(kind){
@@ -797,9 +892,11 @@ $('dRec').onclick=()=>save('rec');
  cv.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const [x,y]=cpos(e);st.off[drag.key]={dx:drag.dx+x-drag.x,dy:drag.dy+y-drag.y};render()});
  for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>{drag=null});}
 // aperçu flottant : visible quand l'aperçu principal sort de l'écran
-if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{const off=!es[0].isIntersecting;$('mini').hidden=!off;if(off)miniDraw()},{threshold:0.15});io.observe($('prev'))}
-$('mini').onclick=()=>$('prev').scrollIntoView({behavior:'smooth',block:'center'});
 
+
+// ---------- réglages retenus de la dernière fois ----------
+try{const sv=JSON.parse(localStorage.getItem('sv-settings')||'null');if(sv){applySettings(sv);st._cmSaved=sv.cm}}catch(e){}
+ready=true;
 // ---------- exemple fictif ----------
 (function sample(){
  const way=[[50.846,4.352],[50.87,4.25],[50.93,4.05],[51.0,3.85],[51.05,3.72],[51.12,3.55],[51.18,3.38],[51.21,3.22],[51.215,3.05],[51.23,2.92]];
