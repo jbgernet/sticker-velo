@@ -185,7 +185,8 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="fld"><label for="fTime">Temps</label><div class="ln"><input type="checkbox" id="cTime" checked aria-label="Afficher le temps"><input type="text" id="fTime"></div>
    <select id="tMode" aria-label="Type de temps" style="margin-top:8px"><option value="dev">Temps du compteur (chrono, pauses exclues)</option><option value="mov">Temps de roulage (sans les arrêts)</option><option value="tot">Temps total (avec les arrêts)</option></select></div>
   <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
-  <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div></div>
+  <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div>
+   <select id="pMode" aria-label="Calcul de la puissance moyenne" style="margin-top:8px"><option value="all">Zéros compris (roue libre et arrêts comptés)</option><option value="nz">En pédalant (secondes à 0 W exclues)</option></select></div>
  </details>
 
  <details class="sec">
@@ -334,7 +335,7 @@ function stats(segs,name){
  analyse(segs);
  // puissance
  const ps=powerSeries(st.pwr||[]);st.ps=ps;
- $('rowPow').hidden=!ps;if(ps)$('fPow').value=Math.round(ps.avg).toLocaleString('fr-FR')+' W';
+ $('rowPow').hidden=!ps;setPow();
  st.rec=ps?DURS.map(([d,l])=>{const prev=(st.rec||[]).find(r=>r.d===d);return {d,l,w:best(ps.s,d),on:prev?prev.on:DEF.has(d)}}):null;
  recUI();efforts();
 }
@@ -490,13 +491,13 @@ const DEF=new Set([3,5,30,60,120,300,600,1800,3600]);
 function powerSeries(pw){
  pw=pw.filter(p=>isFinite(p[0])&&isFinite(p[1])).sort((a,b)=>a[0]-b[0]);
  if(pw.length<10)return null;
- const s=[],m=[];let sum=0,n=0;
+ const s=[],m=[];let sum=0,n=0,snz=0,nnz=0;
  for(let i=0;i<pw.length;i++){
   const w=pw[i][1],dt=i+1<pw.length?Math.round((pw[i+1][0]-pw[i][0])/1000):1;if(dt<=0)continue;
-  if(dt<=60){for(let k=0;k<dt;k++){s.push(w);m.push(1)}sum+=w*dt;n+=dt}
-  else{s.push(w);m.push(1);sum+=w;n++;for(let k=1;k<Math.min(dt,21600);k++){s.push(0);m.push(0)}}
+  if(dt<=60){for(let k=0;k<dt;k++){s.push(w);m.push(1)}sum+=w*dt;n+=dt;if(w>0){snz+=w*dt;nnz+=dt}}
+  else{s.push(w);m.push(1);sum+=w;n++;if(w>0){snz+=w;nnz++}for(let k=1;k<Math.min(dt,21600);k++){s.push(0);m.push(0)}}
  }
- return n?{s,m,t0:pw[0][0],avg:sum/n}:null;
+ return n?{s,m,t0:pw[0][0],avg:sum/n,avgNZ:nnz?snz/nnz:0}:null;
 }
 function best(s,d){if(s.length<d)return null;let acc=0,m=0;for(let i=0;i<s.length;i++){acc+=s[i];if(i>=d)acc-=s[i-d];if(i>=d-1&&acc>m)m=acc}return m/d}
 function recUI(){
@@ -750,7 +751,9 @@ const TPL={
  entrainement:{color:'#ffffff',tc:'auto',fi:3,cm:'int',w:10,mk:true,sh:true,cProf:true,pslope:false,lg:true,pwOn:true,zbar:true,cPow:true,climbs:0},
  noel:{color:'xmas',tc:'auto',fi:6,cm:'solid',w:14,mk:true,sh:true,cProf:false,lg:false,pwOn:false,cPow:false,climbs:0}};
 let ready=false;
-function getSettings(){const o={color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,sh:st.sh};for(const k of CHK)o[k]=$(k).checked;return o}
+function setPow(){const ps=st.ps;if(ps)$('fPow').value=Math.round($('pMode').value==='nz'?ps.avgNZ:ps.avg).toLocaleString('fr-FR')+' W'}
+$('pMode').onchange=()=>{setPow();render()};
+function getSettings(){const o={pMode:$('pMode').value,color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,sh:st.sh};for(const k of CHK)o[k]=$(k).checked;return o}
 function saveSettings(){if(!ready)return;try{localStorage.setItem('sv-settings',JSON.stringify(getSettings()))}catch(e){}}
 function applySettings(o){
  if(o.color){st.color=o.color;for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===o.color)}
@@ -759,6 +762,7 @@ function applySettings(o){
  if(o.mk!=null){st.mk=o.mk;$('mk').checked=o.mk}if(o.sh!=null){st.sh=o.sh;$('sh').checked=o.sh}
  for(const k of CHK)if(o[k]!=null)$(k).checked=o[k];
  $('pwOpts').hidden=!$('pwOn').checked;
+ if(o.pMode){$('pMode').value=o.pMode;setPow()}
  if(o.cm){const op=$('cm').querySelector(`option[value="${o.cm}"]`);if(op&&!op.disabled){$('cm').value=o.cm;st.cm=o.cm}}
  if(o.climbs!=null&&st.climbs){for(const c of st.climbs)c.on=false;[...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,o.climbs).forEach(c=>c.on=true);clUI()}
  if(o.fi!=null&&FONTS[o.fi]){$('ft').value=o.fi;$('ft').onchange({target:{value:o.fi}})}else render();
