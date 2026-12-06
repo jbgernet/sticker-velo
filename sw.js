@@ -1,6 +1,6 @@
 // Cache simple pour que l'app s'ouvre aussi hors connexion.
 // Réseau d'abord, sans passer par le cache HTTP du navigateur : la dernière version est toujours prise quand il y a du réseau.
-const CACHE='sticker-velo-v16';
+const CACHE='sticker-velo-v17';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
