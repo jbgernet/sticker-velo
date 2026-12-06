@@ -162,7 +162,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
    <button type="button" data-t="simple" aria-pressed="false"><b>Simple</b><span>Trace et chiffres</span></button>
    <button type="button" data-t="flandrienne" aria-pressed="false"><b>Classique flandrienne</b><span>Vallonnement, montées, profil</span></button>
    <button type="button" data-t="entrainement" aria-pressed="false"><b>Entraînement</b><span>Intensité, zones, efforts</span></button>
-   <button type="button" data-t="noel" aria-pressed="false"><b>Noël</b><span>Pointillés rouge et vert</span></button>
+   <button type="button" data-t="noel" aria-pressed="false"><b>Noël</b><span>Trace rouge, texte vert</span></button>
   </div>
   <p class="note">Un modèle règle tout d'un coup, puis tu ajustes. Tes derniers réglages sont retenus pour la prochaine sortie.</p>
  </div>
@@ -173,7 +173,9 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="fld"><label for="fSub">Sous-titre</label><div class="ln"><input type="checkbox" id="cSub" checked aria-label="Afficher le sous-titre"><input type="text" id="fSub"></div></div>
   <div class="fld"><label for="fStart" id="lStart">Ville de départ</label><div class="ln"><input type="checkbox" id="cStart" checked aria-label="Afficher la ville de départ"><input type="text" id="fStart" placeholder="ex. Bruxelles"></div></div>
   <div class="fld" id="rowEnd"><label for="fEnd">Ville d'arrivée</label><div class="ln"><input type="checkbox" id="cEnd" checked aria-label="Afficher la ville d'arrivée"><input type="text" id="fEnd" placeholder="ex. Ostende"></div></div>
-  <div class="row"><label>Couleur</label><div class="sw" id="sw"></div></div>
+  <div class="row"><label>Couleur de la trace</label><div class="sw" id="sw"></div></div>
+  <div class="row"><label for="tc">Couleur du texte</label>
+   <select id="tc"><option value="auto">Comme la trace</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
   <div class="row"><label for="cm">Coloration de la trace</label>
    <select id="cm"><option value="solid">Couleur unie</option><option value="hill">Vallonnement (dénivelé par km)</option><option value="int">Intensité (puissance moyenne par 5 km)</option><option value="alt">Altitude</option><option value="spd">Vitesse</option></select></div>
  </div>
@@ -225,8 +227,6 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  <details class="sec">
   <summary><span>Typographie et trait</span><em id="sumTy"></em></summary>
   <div class="row"><label for="ft">Police du titre et des chiffres</label><select id="ft"></select></div>
-  <div class="row"><label for="tc">Couleur du texte</label>
-   <select id="tc"><option value="auto">Comme la trace (Noël : rouge et vert)</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
   <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label><input type="range" id="w" min="3" max="30" step="1" value="12"></div>
   <div class="row"><label for="sm">Lissage : <span id="smv"></span></label><input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
   <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
@@ -269,7 +269,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 <script>
 {
 const $=id=>document.getElementById(id);
-const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Noël : pointillés rouge et vert','xmas']];
+const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Rouge Noël','#e3262f'],['Vert Noël','#1fa04f']];
 const XR='#e3262f',XG='#1fa04f';
 const st={cm:'solid',climbs:[],off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,tc:'auto',name:'trace'};
 
@@ -749,13 +749,14 @@ const TPL={
  simple:{color:'#ffffff',tc:'auto',fi:0,cm:'solid',w:12,mk:true,sh:true,cProf:false,lg:false,pwOn:false,cPow:false,climbs:0},
  flandrienne:{color:'#ffffff',tc:'auto',fi:1,cm:'hill',w:10,mk:true,sh:true,cProf:true,pslope:true,lg:true,pwOn:false,cPow:false,climbs:4},
  entrainement:{color:'#ffffff',tc:'auto',fi:3,cm:'int',w:10,mk:true,sh:true,cProf:true,pslope:false,lg:true,pwOn:true,zbar:true,cPow:true,climbs:0},
- noel:{color:'xmas',tc:'auto',fi:6,cm:'solid',w:14,mk:true,sh:true,cProf:false,lg:false,pwOn:false,cPow:false,climbs:0}};
+ noel:{color:'#e3262f',tc:'#1fa04f',fi:6,cm:'solid',w:14,mk:true,sh:true,cProf:false,lg:false,pwOn:false,cPow:false,climbs:0}};
 let ready=false;
 function setPow(){const ps=st.ps;if(ps)$('fPow').value=Math.round($('pMode').value==='nz'?ps.avgNZ:ps.avg).toLocaleString('fr-FR')+' W'}
 $('pMode').onchange=()=>{setPow();render()};
 function getSettings(){const o={pMode:$('pMode').value,color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,sh:st.sh};for(const k of CHK)o[k]=$(k).checked;return o}
 function saveSettings(){if(!ready)return;try{localStorage.setItem('sv-settings',JSON.stringify(getSettings()))}catch(e){}}
 function applySettings(o){
+ if(o.color==='xmas')o.color='#e3262f'; // ancien style en pointillés, retiré
  if(o.color){st.color=o.color;for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===o.color)}
  if(o.tc){st.tc=o.tc;$('tc').value=o.tc}
  if(o.w){st.w=o.w;$('w').value=o.w}if(o.sm!=null){st.sm=o.sm;$('sm').value=o.sm}
