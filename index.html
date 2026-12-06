@@ -189,6 +189,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
   <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div>
    <select id="pMode" aria-label="Calcul de la puissance moyenne" style="margin-top:8px"><option value="all">Zéros compris (roue libre et arrêts comptés)</option><option value="nz">En pédalant (secondes à 0 W exclues)</option></select></div>
+  <div class="fld" id="rowHr" hidden><label for="fHr">FC moyenne</label><div class="ln"><input type="checkbox" id="cHr" aria-label="Afficher la FC moyenne"><input type="text" id="fHr"></div></div>
  </details>
 
  <details class="sec">
@@ -285,8 +286,8 @@ function hav(a,b){const dl=rad(b.lat-a.lat),dn=rad(b.lon-a.lon);const h=Math.sin
 function parse(txt){
  const x=new DOMParser().parseFromString(txt,'application/xml');
  if(x.querySelector('parsererror'))throw new Error('Fichier illisible');
- const pt=n=>{const pe=[...n.getElementsByTagName('*')].find(e=>/^(power|powerinwatts|watts)$/i.test(e.localName));
-  return {lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:n.querySelector('ele')?+n.querySelector('ele').textContent:null,t:n.querySelector('time')?Date.parse(n.querySelector('time').textContent):null,pw:pe&&pe.textContent.trim()!==''&&isFinite(+pe.textContent)?+pe.textContent:null}};
+ const pt=n=>{const all=[...n.getElementsByTagName('*')],pe=all.find(e=>/^(power|powerinwatts|watts)$/i.test(e.localName)),he=all.find(e=>/^(hr|heartrate)$/i.test(e.localName));
+  return {lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:n.querySelector('ele')?+n.querySelector('ele').textContent:null,t:n.querySelector('time')?Date.parse(n.querySelector('time').textContent):null,pw:pe&&pe.textContent.trim()!==''&&isFinite(+pe.textContent)?+pe.textContent:null,hr:he&&+he.textContent>0?+he.textContent:null}};
  let segs=[...x.querySelectorAll('trkseg')].map(s=>[...s.querySelectorAll('trkpt')].map(pt));
  if(!segs.some(s=>s.length))segs=[...x.querySelectorAll('rte')].map(r=>[...r.querySelectorAll('rtept')].map(pt));
  segs=segs.map(s=>s.filter(p=>isFinite(p.lat)&&isFinite(p.lon))).filter(s=>s.length>1);
@@ -323,6 +324,8 @@ function stats(segs,name){
   $('fSub').value=new Date(t0).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
  else{$('fTime').value='';$('fSub').value=''}
  if(S_.asc>0)up=S_.asc;
+ {const h=segs.flat().map(p=>p.hr).filter(v=>v!=null),hr=S_.hr>0?S_.hr:(h.length?h.reduce((a,b)=>a+b,0)/h.length:null);
+  $('rowHr').hidden=!hr;if(hr)$('fHr').value=Math.round(hr)+' bpm'}
  $('fEle').value=segs.some(s=>s.some(p=>p.ele!=null))||S_.asc>0?Math.round(up).toLocaleString('fr-FR')+' m':'';
  if(name)$('fTitle').value=name;
  const f0=segs[0][0],lseg=segs[segs.length-1],l0=lseg[lseg.length-1],loop=hav(f0,l0)<1000;
@@ -594,7 +597,7 @@ function sty(ctx){
  if(st.sh){ctx.shadowColor=lum(TC)>0.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.85)';ctx.shadowBlur=X?20:16;ctx.shadowOffsetY=3}
  return {X,TC,TR,pal,ink};
 }
-const FIELDS=[['Distance','Dist'],['Temps','Time'],['Dénivelé','Ele'],['Puissance','Pow']];
+const FIELDS=[['Distance','Dist'],['Temps','Time'],['Dénivelé','Ele'],['Puissance','Pow'],['FC moy.','Hr']];
 const ls=(ctx,v)=>{if('letterSpacing' in ctx)ctx.letterSpacing=v};
 function drawSticker(cv){
  const W=1080,PD=56,ctx=cv.getContext('2d');
@@ -723,7 +726,7 @@ function drawRec(cv){
   ctx.textAlign='right';ctx.font=tf(62);ink(pal(i+1));ctx.fillText(Math.round(r.w).toLocaleString('fr-FR')+' W',vx,cy+66)});
  ctx.textAlign='center';
 }
-const KEYS=['Title','Sub','Start','End','Dist','Time','Ele','Pow'];
+const KEYS=['Title','Sub','Start','End','Dist','Time','Ele','Pow','Hr'];
 function miniDraw(){const a=$('cv'),m=$('cvm');m.width=a.width/3;m.height=a.height/3;const c=m.getContext('2d');c.clearRect(0,0,m.width,m.height);c.drawImage(a,0,0,m.width,m.height)}
 function render(){
  $('wv').textContent=st.w;$('smv').textContent=st.sm?st.sm:'aucun';
@@ -735,7 +738,7 @@ function render(){
 // ---------- indicateurs des sections repliées ----------
 function sums(){
  const set=(id,txt,on)=>{const e=$(id);if(e){e.textContent=txt;e.classList.toggle('on',!!on)}},pl=(n,w)=>n?`${n} ${w}${n>1?'s':''}`:'aucune';
- const nums=['Dist','Time','Ele','Pow'].filter(k=>$('c'+k).checked&&!$('c'+k).closest('[hidden]')).length;
+ const nums=['Dist','Time','Ele','Pow','Hr'].filter(k=>$('c'+k).checked&&!$('c'+k).closest('[hidden]')).length;
  set('sumNum',nums?`${nums} affiché${nums>1?'s':''}`:'aucun',nums);
  const pr=$('cProf').checked&&!$('rowProf').hidden;set('sumProf',pr?'profil affiché':'masqué',pr);
  const nt=(st.towns||[]).filter(t=>t.on).length;set('sumTown',pl(nt,'affichée'),nt);
@@ -744,7 +747,7 @@ function sums(){
  set('sumTy',FONTS[FI][0].split(' — ')[0],0);
 }
 // ---------- modèles et réglages retenus ----------
-const CHK=['cSub','cDist','cTime','cEle','cPow','cProf','pslope','lg','pwOn','zbar'];
+const CHK=['cSub','cDist','cTime','cEle','cPow','cHr','cProf','pslope','lg','pwOn','zbar'];
 const TPL={
  simple:{color:'#ffffff',tc:'auto',fi:0,cm:'solid',w:12,mk:true,sh:true,cProf:false,lg:false,pwOn:false,cPow:false,climbs:0},
  flandrienne:{color:'#ffffff',tc:'auto',fi:1,cm:'hill',w:10,mk:true,sh:true,cProf:true,pslope:true,lg:true,pwOn:false,cPow:false,climbs:4},
@@ -793,13 +796,14 @@ function parseFit(buf){
   for(const f of d.f){
    if(f.size===4){const s=v.getInt32(o,d.le),uu=v.getUint32(o,d.le);r[f.num]={s,u:uu}}
    else if(f.size===2)r[f.num]={u:v.getUint16(o,d.le)};
+   else if(f.size===1)r[f.num]={u:u8[o]};
    o+=f.size;
   }
   o+=d.extra;
   if(r[253]&&r[253].u!==0xFFFFFFFF)lastT=r[253].u;
   if(d.g===18){ // session : chrono, distance et dénivelé du compteur
    const g=(k,bad,sc)=>r[k]&&r[k].u!==bad?r[k].u/sc:null;
-   const x={timer:g(8,0xFFFFFFFF,1000),dist:g(9,0xFFFFFFFF,100),asc:g(22,0xFFFF,1)};
+   const x={timer:g(8,0xFFFFFFFF,1000),dist:g(9,0xFFFFFFFF,100),asc:g(22,0xFFFF,1),hr:g(16,0xFF,1)};
    if(!sess)sess=x;else for(const k in x)if(x[k]!=null)sess[k]=(sess[k]||0)+x[k];
   }
   if(d.g===20){
@@ -809,7 +813,7 @@ function parseFit(buf){
    if(r[0]&&r[1]&&r[0].s!==0x7FFFFFFF&&r[1].s!==0x7FFFFFFF){
     let ele=null;
     if(r[78]&&r[78].u!==0xFFFFFFFF)ele=r[78].u/5-500;else if(r[2]&&r[2].u!==0xFFFF)ele=r[2].u/5-500;
-    pts.push({lat:r[0].s*SC,lon:r[1].s*SC,ele,pw,t:t!=null?(t+EPOCH)*1000:null});
+    pts.push({lat:r[0].s*SC,lon:r[1].s*SC,ele,pw,hr:r[3]&&r[3].u!==0xFF&&r[3].u>0?r[3].u:null,t:t!=null?(t+EPOCH)*1000:null});
    }
   }
  }
