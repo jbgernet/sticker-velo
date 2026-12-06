@@ -231,7 +231,9 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label><input type="range" id="w" min="3" max="30" step="1" value="12"></div>
   <div class="row"><label for="sm">Lissage : <span id="smv"></span></label><input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
   <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère (lisible sur une photo claire)</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="shR" checked> Ombre légère sur la trace</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="sh" checked> Ombre légère sur le texte</label></div>
+  <p class="note" style="margin:-6px 0 12px">Utile sur une photo claire.</p>
  </details>
 
  <details class="sec" id="recCard" hidden>
@@ -272,7 +274,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 const $=id=>document.getElementById(id);
 const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Rouge Noël','#e3262f'],['Vert Noël','#1fa04f']];
 const XR='#e3262f',XG='#1fa04f';
-const st={cm:'solid',climbs:[],off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,tc:'auto',name:'trace'};
+const st={cm:'solid',climbs:[],off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,sh:true,shR:true,tc:'auto',name:'trace'};
 
 // ---------- palette ----------
 $('sw').innerHTML=COLORS.map(([n,c])=>`<button type="button" title="${n}" aria-label="${n}" data-c="${c}" style="background:${c==='xmas'?`repeating-linear-gradient(45deg,${XR} 0 8px,${XG} 8px 16px)`:c}" aria-pressed="${c===st.color}"${c==='xmas'?' class="xm"':''}></button>`).join('')+`<input type="color" id="cc" value="#ffffff" aria-label="Couleur personnalisée">`;
@@ -460,7 +462,7 @@ function colOf(p){const m=st.cm,r=st.rng;
 function drawColored(ctx,pj,TC){
  const tot=st.F.length,stp=Math.max(1,Math.floor(tot/6000)),SEG=st.segs.map(s=>{const a=s.filter((_,i)=>i%stp===0||i===s.length-1);return a.map(p=>({q:pj(merc(p)),c:colOf(p)}))});
  const all=()=>{ctx.beginPath();for(const s of SEG)s.forEach((o,i)=>i?ctx.lineTo(o.q[0],o.q[1]):ctx.moveTo(o.q[0],o.q[1]))};
- if(st.sh){ctx.save();ctx.strokeStyle='rgba(0,0,0,.3)';all();ctx.stroke();ctx.restore()}
+ if(st.shR){ctx.save();ctx.strokeStyle='rgba(0,0,0,.3)';all();ctx.stroke();ctx.restore()}
  ctx.save();ctx.shadowColor='transparent';
  for(const s of SEG){let i=0;while(i<s.length-1){const c=s[i+1].c;ctx.beginPath();ctx.moveTo(s[i].q[0],s[i].q[1]);let j=i+1;while(j<s.length&&s[j].c===c){ctx.lineTo(s[j].q[0],s[j].q[1]);j++}ctx.strokeStyle=c;ctx.stroke();i=j-1}}
  ctx.restore();
@@ -585,8 +587,18 @@ let FI=0;const BF='Barlow,system-ui,sans-serif';
 const tf=px=>{const f=FONTS[FI];return `${f[2]} ${Math.round(px*f[3])}px ${f[1]},Impact,sans-serif`};
 $('ft').innerHTML=FONTS.map((f,i)=>`<option value="${i}">${f[0]}</option>`).join('');
 $('ft').onchange=e=>{FI=+e.target.value;const f=FONTS[FI];(document.fonts?document.fonts.load(`${f[2]} 80px ${f[1]}`):Promise.resolve()).then(render,render)};
+// Emoji : Safari les mesure mal dans une police de texte, ce qui décalait les titres.
+// On découpe le texte en morceaux « texte » / « emoji » et chaque morceau emoji utilise une police d'emoji.
+const EMO=/(\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*|\p{Regional_Indicator}{2})/u;
+const EF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const runs=t=>String(t).split(EMO).filter(Boolean).map(x=>[x,EMO.test(x)]);
+const fsz=ctx=>(ctx.font.match(/(\d+(?:\.\d+)?)px/)||[0,40])[1];
+function mw(ctx,t){const f=ctx.font,z=fsz(ctx);let w=0;for(const [x,e] of runs(t)){if(e)ctx.font=`${z}px ${EF}`;w+=ctx.measureText(x).width;ctx.font=f}return w}
+function ftext(ctx,t,x,y){const al=ctx.textAlign,f=ctx.font,z=fsz(ctx),w=mw(ctx,t);let cx=al==='center'?x-w/2:(al==='right'||al==='end')?x-w:x;
+ ctx.textAlign='left';for(const [r,e] of runs(t)){if(e)ctx.font=`${z}px ${EF}`;ctx.fillText(r,cx,y);cx+=ctx.measureText(r).width;ctx.font=f}ctx.textAlign=al}
 function wrap(ctx,txt,max){const w=txt.split(/\s+/).filter(Boolean),L=[];let cur='';
- for(const x of w){const t=cur?cur+' '+x:x;if(ctx.measureText(t).width>max&&cur){L.push(cur);cur=x}else cur=t}if(cur)L.push(cur);return L}
+ for(const x of w){const t=cur?cur+' '+x:x;if(mw(ctx,t)>max&&cur){L.push(cur);cur=x}else cur=t}if(cur)L.push(cur);return L}
+function trShadow(ctx,TR,X){if(st.shR){ctx.shadowColor=lum(TR)>0.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.85)';ctx.shadowBlur=X?20:16;ctx.shadowOffsetY=3}else{ctx.shadowColor='transparent';ctx.shadowBlur=0}}
 function lum(h){const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255}
 function sty(ctx){
  const X=st.color==='xmas',A=st.tc==='auto',TC=A?(X?XR:st.color):st.tc,TR=X?XR:st.color; // TC : texte, TR : trace
@@ -629,12 +641,13 @@ function drawSticker(cv){
  const {X,TC,TR,pal,ink}=sty(ctx);
  let y=PD,first=true;const next=()=>{if(!first)y+=GAP;first=false};
  if(tH){next();
-  ctx.font=tf(104);ink(pal(0));for(const l of tl){y+=90;ctx.fillText(l,W/2,y);y+=10}
-  if(sub){ctx.font=`500 40px ${BF}`;ink(pal(1));y+=tl.length?50:34;ctx.fillText(sub,W/2,y);y+=10}}
+  ctx.font=tf(104);ink(pal(0));for(const l of tl){y+=90;ftext(ctx,l,W/2,y);y+=10}
+  if(sub){ctx.font=`500 40px ${BF}`;ink(pal(1));y+=tl.length?50:34;ftext(ctx,sub,W/2,y);y+=10}}
  if(trace){next();
   const {P,TA,x0,y0,k,ox,m,r}=trace,pj=([x,yy])=>[ox+(x-x0)*k,y+m+(yy-y0)*k];
   const S=P.map(s=>dp(s.map(pj),trace.eps));
   const path=()=>{ctx.beginPath();for(const s of S)s.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b))};
+  ctx.save();trShadow(ctx,TR,X); // ombre de la trace, indépendante de celle du texte
   ctx.lineWidth=st.w;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=TR;
   if(st.cm&&st.cm!=='solid'&&st.F)drawColored(ctx,pj);
   else if(X){ctx.strokeStyle=XR;path();ctx.stroke();ctx.save();ctx.shadowColor='transparent';ctx.strokeStyle=XG;ctx.lineCap='butt';const L=Math.max(st.w*2.2,10);ctx.setLineDash([L,L]);path();ctx.stroke();ctx.restore()}
@@ -646,6 +659,7 @@ function drawSticker(cv){
    ctx.lineWidth=st.w*0.55;ctx.strokeStyle=TR;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.stroke();
    ctx.fillStyle=X?XG:TR;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill()}
   // villes : point + nom, à droite du point sauf s'il manque de place
+  ctx.restore();
   // trace « densifiée » (un point tous les 6 px) pour mesurer ce que recouvre chaque nom
   const DP=[],PR=[],yT=y;for(const s2 of S)for(let q=1;q<s2.length;q++){const [ax,ay]=s2[q-1],[bx,by]=s2[q],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/6));for(let k=0;k<n;k++)DP.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
   if(cv===$('cv'))st.hit=[];
@@ -657,7 +671,7 @@ function drawSticker(cv){
     ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore()}
    else{ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fillStyle=dc;ctx.fill();
     ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore()}
-   ctx.font=t.se?`700 42px ${BF}`:`600 38px ${BF}`;const lw=ctx.measureText(t.label).width,fh=t.se?30:27;
+   ctx.font=t.se?`700 42px ${BF}`:`600 38px ${BF}`;const lw=mw(ctx,t.label),fh=t.se?30:27;
    const ring=g=>{const d7=g*0.72;return [[px+g,py+fh/2],[px-g-lw,py+fh/2],[px-lw/2,py-g],[px-lw/2,py+g+fh],[px+d7,py-d7],[px-d7-lw,py-d7],[px+d7,py+d7+fh],[px-d7-lw,py+d7+fh]]};
    const cands=[...ring(rr+10),...ring(rr+70),...ring(rr+140)];
    const cost=([lx,ly],ci)=>{const m=st.w/2+6,x0=lx-m,x1=lx+lw+m,y0=ly-fh-m,y1=ly+8+m;let c=ci*0.01+(ci>=16?8:ci>=8?3:0);
@@ -672,9 +686,9 @@ function drawSticker(cv){
     if(dd2>rr+14){ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=2.5;ctx.strokeStyle=TC;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(px+(qx-px)*(rr+4)/dd2,py+(qy-py)*(rr+4)/dd2);ctx.lineTo(qx,qy);ctx.stroke();ctx.restore()}}
    if(cv===$('cv'))st.hit.push({key:t.key,x:lx,y:ly-fh-4,w:lw,h:fh+14});
    if(st.move&&cv===$('cv')){ctx.save();ctx.shadowColor='transparent';ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeStyle=lum(TC)>0.5?'#ffffff':'#151515';ctx.strokeRect(lx-8,ly-fh-8,lw+16,fh+22);ctx.restore()}
-   ctx.textAlign='left';ink(X?XR:TC);ctx.fillText(t.label,lx,ly);ctx.textAlign='center'});
+   ctx.textAlign='left';ink(X?XR:TC);ftext(ctx,t.label,lx,ly);ctx.textAlign='center'});
   y+=th}
- if(pH){next();drawProf(ctx,PD,y,W-2*PD,pH-8,TR,X);y+=pH}
+ if(pH){next();ctx.save();trShadow(ctx,TR,X);drawProf(ctx,PD,y,W-2*PD,pH-8,TR,X);ctx.restore();y+=pH}
  if(LH){next();y-=GAP*0.4;drawLegend(ctx,LR,PD,y,W-2*PD,ink,TC);y+=LH+GAP*0.4}
  if(ZH){next();drawZones(ctx,PD,y,W-2*PD,ink,TC,pal);y+=ZH}
  if(sH){const f0=first;next();if(!f0)y+=8;const cw=(W-2*PD)/stats.length;
@@ -715,7 +729,7 @@ function drawRec(cv){
  const H=2*PD+tl.length*86+100+Math.max(rows.length,1)*RH;
  cv.width=W;cv.height=H;ctx.clearRect(0,0,W,H);
  const {X,TC,TR,pal,ink}=sty(ctx);let y=PD;
- ctx.font=tf(88);ink(pal(0));for(const l of tl){y+=76;ctx.fillText(l,W/2,y);y+=10}
+ ctx.font=tf(88);ink(pal(0));for(const l of tl){y+=76;ftext(ctx,l,W/2,y);y+=10}
  ctx.font=`600 36px ${BF}`;ls(ctx,'4px');ink(pal(1));y+=52;ctx.fillText('RECORDS DE PUISSANCE',W/2,y);ls(ctx,'0px');y+=48;
  if(!rows.length){ctx.font=`500 36px ${BF}`;ctx.fillText('Aucune durée cochée',W/2,y+56);return}
  const mx=Math.max(...rows.map(r=>r.w)),bx=PD+200,vx=W-PD,bw=vx-240-bx;
@@ -756,14 +770,14 @@ const TPL={
 let ready=false;
 function setPow(){const ps=st.ps;if(ps)$('fPow').value=Math.round($('pMode').value==='nz'?ps.avgNZ:ps.avg).toLocaleString('fr-FR')+' W'}
 $('pMode').onchange=()=>{setPow();render()};
-function getSettings(){const o={pMode:$('pMode').value,color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,sh:st.sh};for(const k of CHK)o[k]=$(k).checked;return o}
+function getSettings(){const o={pMode:$('pMode').value,color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,sh:st.sh,shR:st.shR};for(const k of CHK)o[k]=$(k).checked;return o}
 function saveSettings(){if(!ready)return;try{localStorage.setItem('sv-settings',JSON.stringify(getSettings()))}catch(e){}}
 function applySettings(o){
  if(o.color==='xmas')o.color='#e3262f'; // ancien style en pointillés, retiré
  if(o.color){st.color=o.color;for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===o.color)}
  if(o.tc){st.tc=o.tc;$('tc').value=o.tc}
  if(o.w){st.w=o.w;$('w').value=o.w}if(o.sm!=null){st.sm=o.sm;$('sm').value=o.sm}
- if(o.mk!=null){st.mk=o.mk;$('mk').checked=o.mk}if(o.sh!=null){st.sh=o.sh;$('sh').checked=o.sh}
+ if(o.mk!=null){st.mk=o.mk;$('mk').checked=o.mk}if(o.sh!=null){st.sh=o.sh;$('sh').checked=o.sh}const r_=o.shR!=null?o.shR:o.sh;if(r_!=null){st.shR=r_;$('shR').checked=r_}
  for(const k of CHK)if(o[k]!=null)$(k).checked=o[k];
  $('pwOpts').hidden=!$('pwOn').checked;
  if(o.pMode){$('pMode').value=o.pMode;setPow()}
@@ -851,6 +865,7 @@ $('w').oninput=e=>{st.w=+e.target.value;render()};
 $('sm').oninput=e=>{st.sm=+e.target.value;render()};
 $('mk').onchange=e=>{st.mk=e.target.checked;render()};
 $('sh').onchange=e=>{st.sh=e.target.checked;render()};
+$('shR').onchange=e=>{st.shR=e.target.checked;render()};
 $('tc').onchange=e=>{st.tc=e.target.value;render()};
 $('cProf').addEventListener('change',render);
 $('cm').onchange=e=>{st.cm=st._cmSaved=e.target.value;render()};
