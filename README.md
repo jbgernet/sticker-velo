@@ -1,4 +1,4 @@
-# Sticker vélo
+# Trace Sticker Story
 
 Petite webapp qui transforme le fichier **GPX ou FIT** d'une sortie vélo en **sticker PNG transparent** (titre, date, trace, distance, temps, dénivelé) à poser sur une photo dans une story Instagram. Elle exporte aussi la trace seule en SVG pour Canva.
 

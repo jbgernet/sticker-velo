@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sticker vélo</title>
+<title>Trace Sticker Story</title>
 <meta name="theme-color" content="#ffd21f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sticker vélo">
+<meta name="apple-mobile-web-app-title" content="Trace Sticker Story">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -265,6 +265,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   </ol>
   <p class="note">Pour Canva, le bouton « Trace seule en SVG » donne uniquement le tracé, recolorable dans Canva.</p>
  </div>
+ <p class="note" style="max-width:1240px;margin:24px auto 0">© 2026 Trace Sticker Story · trace-sticker-story.eu · Instagram <a href="https://www.instagram.com/trace.sticker.story/">@trace.sticker.story</a>. Tous droits réservés.</p>
 </section>
 
 <div id="mini" hidden></div>
@@ -273,6 +274,8 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
 const $=id=>document.getElementById(id);
 const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Rouge Noël','#e3262f'],['Vert Noël','#1fa04f']];
 const XR='#e3262f',XG='#1fa04f';
+// Compte Instagram de l'app : s'il est renseigné, une petite mention « fait avec @… » est ajoutée en bas du sticker.
+const BRAND={handle:'trace.sticker.story'};
 const st={cm:'solid',climbs:[],off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,fxT:'outline',fxR:'outline',tc:'auto',name:'trace'};
 
 // ---------- palette ----------
@@ -646,7 +649,7 @@ function drawSticker(cv){
  const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
  const LR=legendRows(!!pH),LH=LR.length?LR.length*58:0,ZH=$('pwOn').checked&&$('zbar').checked&&!$('pwCard').hidden&&zoneTimes()?124:0;
  const blocks=[tH,th,pH,LH,ZH,sH].filter(Boolean);
- const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0));
+ const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0)+(BRAND.handle?44:0));
  cv.width=W;cv.height=Math.max(H,200);ctx.clearRect(0,0,W,cv.height);
  const {X,TC,TR,pal,ink}=sty(ctx);
  let y=PD,first=true;const next=()=>{if(!first)y+=GAP;first=false};
@@ -709,6 +712,7 @@ function drawSticker(cv){
    let ls0=3,lf=32;ctx.font=`600 ${lf}px ${BF}`;ls(ctx,ls0+'px');while(ctx.measureText(l.toUpperCase()).width>cw-12&&lf>22){lf-=2;ctx.font=`600 ${lf}px ${BF}`}
    ink(pal(i+1));ctx.fillText(l.toUpperCase(),cx,y+30);ls(ctx,'0px');
    ctx.font=tf(fs);ink(pal(i));ctx.fillText(v,cx,y+128)})}
+ if(BRAND.handle){ctx.save();ctx.font=`500 28px ${BF}`;ink(TC);ctx.globalAlpha=.85;ctx.textAlign='center';ftext(ctx,'fait avec @'+BRAND.handle,W/2,cv.height-PD+18);ctx.restore()}
 }
 function drawProf(ctx,x,y,w,h,c,X){
  const R=st.R;if(!R)return;const E=R.E,n=E.length,D=(n-1)*R.step||1;let mn=1/0,mx=-1/0;for(const e of E){mn=Math.min(mn,e);mx=Math.max(mx,e)}
