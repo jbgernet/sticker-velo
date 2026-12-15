@@ -561,8 +561,9 @@ const merc=p=>[rad(p.lon),-Math.log(Math.tan(Math.PI/4+rad(p.lat)/2))];
 function dp(pts,eps){
  if(pts.length<3||eps<=0)return pts;
  const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const stack=[[0,pts.length-1]];
- while(stack.length){const [a,b]=stack.pop();const [ax,ay]=pts[a],[bx,by]=pts[b];const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1;let md=0,mi=-1;
-  for(let i=a+1;i<b;i++){const d=Math.abs(dy*pts[i][0]-dx*pts[i][1]+bx*ay-by*ax)/L;if(d>md){md=d;mi=i}}
+ while(stack.length){const [a,b]=stack.pop();const [ax,ay]=pts[a],[bx,by]=pts[b];const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);let md=0,mi=-1;
+  // boucle fermée (départ = arrivée) : la « corde » est un point, on mesure la distance à ce point
+  for(let i=a+1;i<b;i++){const d=L?Math.abs(dy*pts[i][0]-dx*pts[i][1]+bx*ay-by*ax)/L:Math.hypot(pts[i][0]-ax,pts[i][1]-ay);if(d>md){md=d;mi=i}}
   if(md>eps){keep[mi]=1;stack.push([a,mi],[mi,b])}}
  return pts.filter((_,i)=>keep[i]);
 }
