@@ -784,11 +784,11 @@ function sums(){
 // ---------- modèles et réglages retenus ----------
 const CHK=['cSub','cDist','cTime','cSpd','cEle','cPow','cHr','cProf','pslope','lg','pwOn','zbar'];
 const TPL={
- simple:{color:'#ffffff',tc:'auto',fi:0,cm:'solid',w:12,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:false,cHr:false,cProf:false,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
- ascension:{color:'#ffffff',tc:'auto',fi:0,cm:'slope',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
- ascension2:{color:'#ffffff',tc:'auto',fi:0,cm:'slope',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:1,effs:[]},
- entrainement:{color:'#ffffff',tc:'auto',fi:0,cm:'int',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[]},
- entrainement2:{color:'#ffffff',tc:'auto',fi:0,cm:'int',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[1200]}};
+ simple:{color:'#ffd21f',tc:'#ffffff',fi:0,cm:'solid',w:12,mk:true,fxT:'shadow',fxR:'shadow',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:false,cHr:false,cProf:false,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
+ ascension:{color:'#ffd21f',tc:'#ffffff',fi:0,cm:'slope',w:10,mk:true,fxT:'shadow',fxR:'shadow',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
+ ascension2:{color:'#ffd21f',tc:'#ffffff',fi:0,cm:'slope',w:10,mk:true,fxT:'shadow',fxR:'shadow',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:1,effs:[]},
+ entrainement:{color:'#ffd21f',tc:'#ffffff',fi:0,cm:'int',w:10,mk:true,fxT:'shadow',fxR:'shadow',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[]},
+ entrainement2:{color:'#ffd21f',tc:'#ffffff',fi:0,cm:'int',w:10,mk:true,fxT:'shadow',fxR:'shadow',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[1200]}};
 let ready=false;
 function setPow(){const ps=st.ps;if(ps)$('fPow').value=Math.round($('pMode').value==='nz'?ps.avgNZ:ps.avg).toLocaleString('fr-FR')+' W'}
 $('pMode').onchange=()=>{setPow();render()};
