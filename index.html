@@ -159,10 +159,11 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
  <div class="card">
   <h2>Modèle</h2>
   <div class="tpl" id="tpl">
-   <button type="button" data-t="simple" aria-pressed="false"><b>Simple</b><span>Trace et chiffres</span></button>
-   <button type="button" data-t="flandrienne" aria-pressed="false"><b>Classique flandrienne</b><span>Vallonnement, montées, profil</span></button>
-   <button type="button" data-t="entrainement" aria-pressed="false"><b>Entraînement</b><span>Intensité, zones, efforts</span></button>
-   <button type="button" data-t="noel" aria-pressed="false"><b>Noël</b><span>Trace rouge, texte vert</span></button>
+   <button type="button" data-t="simple" aria-pressed="false"><b>Simple</b><span>Trace, distance, temps, dénivelé</span></button>
+   <button type="button" data-t="ascension" aria-pressed="false"><b>Ascension</b><span>Pente, profil, vitesse moyenne</span></button>
+   <button type="button" data-t="ascension2" aria-pressed="false"><b>Ascension + col</b><span>La montée principale en évidence</span></button>
+   <button type="button" data-t="entrainement" aria-pressed="false"><b>Entraînement</b><span>Intensité, zones de puissance</span></button>
+   <button type="button" data-t="entrainement2" aria-pressed="false"><b>Entraînement + effort</b><span>Tes 20 min les plus fortes sur la trace</span></button>
   </div>
   <p class="note">Un modèle règle tout d'un coup, puis tu ajustes. Tes derniers réglages sont retenus pour la prochaine sortie.</p>
  </div>
@@ -177,7 +178,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="row"><label for="tc">Couleur du texte</label>
    <select id="tc"><option value="auto">Comme la trace</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
   <div class="row"><label for="cm">Coloration de la trace</label>
-   <select id="cm"><option value="solid">Couleur unie</option><option value="hill">Vallonnement (dénivelé par km)</option><option value="int">Intensité (puissance moyenne par 5 km)</option><option value="alt">Altitude</option><option value="spd">Vitesse</option></select></div>
+   <select id="cm"><option value="solid">Couleur unie</option><option value="slope">Pente (%)</option><option value="hill">Vallonnement (dénivelé par km)</option><option value="int">Intensité (puissance moyenne par 5 km)</option><option value="alt">Altitude</option><option value="spd">Vitesse</option></select></div>
  </div>
 
  <details class="sec">
@@ -189,6 +190,7 @@ input[type=range]{width:100%;height:44px;accent-color:#151515}
   <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
   <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div>
    <select id="pMode" aria-label="Calcul de la puissance moyenne" style="margin-top:8px"><option value="all">Zéros compris (roue libre et arrêts comptés)</option><option value="nz">En pédalant (secondes à 0 W exclues)</option></select></div>
+  <div class="fld" id="rowSpd" hidden><label for="fSpd">Vitesse moyenne</label><div class="ln"><input type="checkbox" id="cSpd" aria-label="Afficher la vitesse moyenne"><input type="text" id="fSpd"></div><p class="note" style="margin:4px 0 0">Distance divisée par le temps choisi ci-dessus.</p></div>
   <div class="fld" id="rowHr" hidden><label for="fHr">FC moyenne</label><div class="ln"><input type="checkbox" id="cHr" aria-label="Afficher la FC moyenne"><input type="text" id="fHr"></div></div>
  </details>
 
@@ -300,7 +302,8 @@ function parse(txt){
  return {segs,name:nm?nm.textContent.trim():'',pwr:segs.flat().filter(p=>p.pw!=null&&p.t!=null).map(p=>[p.t,p.pw])};
 }
 const fmtT=sec=>{const m=Math.round(sec/60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`};
-function setTime(){if(st.times){const m=$('tMode').value;$('fTime').value=fmtT(m==='tot'?st.times.tot:m==='dev'&&st.times.dev?st.times.dev:st.times.mov)}}
+function setTime(){if(st.times){const m=$('tMode').value,sec=m==='tot'?st.times.tot:m==='dev'&&st.times.dev?st.times.dev:st.times.mov;$('fTime').value=fmtT(sec);
+ if(st.dist>0&&sec>0)$('fSpd').value=(st.dist/1000/(sec/3600)).toLocaleString('fr-FR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km/h'}}
 $('tMode').onchange=()=>{setTime();render()};
 function stats(segs,name){
  let d=0,up=0,t0=null,t1=null;
@@ -312,7 +315,7 @@ function stats(segs,name){
   for(let i=1;i<sm.length;i++)if(sm[i]>sm[i-1])up+=sm[i]-sm[i-1];
   for(const p of s)if(p.t!=null&&isFinite(p.t)){if(t0==null||p.t<t0)t0=p.t;if(t1==null||p.t>t1)t1=p.t}
  }
- const S_=st.sess||{};if(S_.dist>0)d=S_.dist;
+ const S_=st.sess||{};if(S_.dist>0)d=S_.dist;st.dist=d;
  $('fDist').value=(d/1000).toLocaleString('fr-FR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km';
  // temps de roulage : on ne compte que les intervalles où l'on avance à plus de 3 km/h
  let mov=0;
@@ -322,6 +325,7 @@ function stats(segs,name){
   const lo=s[Math.max(0,i-5)],hi=s[Math.min(s.length-1,i+5)],tw=(hi.t-lo.t)/1000;
   const v=tw>0?hav(lo,hi)/tw:hav(a,b)/dt;if(v>=0.83)mov+=dt}
  st.times=t0!=null&&t1>t0?{tot:(t1-t0)/1000,mov,dev:S_.timer>0?S_.timer:null}:null;
+ $('rowSpd').hidden=!st.times;if(!st.times)$('fSpd').value='';
  const od=$('tMode').querySelector('option[value=dev]');od.hidden=!(st.times&&st.times.dev);od.disabled=od.hidden;
  if(od.hidden&&$('tMode').value==='dev')$('tMode').value='mov';else if(!od.hidden)$('tMode').value='dev';
  if(st.times){setTime();
@@ -358,7 +362,7 @@ function efforts(){
   let r=0;got.forEach(i=>{const w=(P[i+d]-P[i])/d,ts=ps.t0+i*1000,te=ts+d*1000;
    const pts=st.F.filter(p=>p.t!=null&&p.t>=ts&&p.t<=te);if(pts.length<2)return; // effort sans position GPS : ignoré
    const km=pts[0].cd/1000,near=st.eff.some(o=>o.on&&Math.abs(o.km-km)<5);
-   st.eff.push({d,w,ts,te,pts,a:pts[Math.floor(pts.length/2)],km,label:`${l} · ${Math.round(w)} W`,key:'e'+d+'_'+r,on:r===0&&!near});r++})}
+   st.eff.push({d,w,ts,te,pts,a:pts[Math.floor(pts.length/2)],km,label:`${l} · ${Math.round(w)} W`,key:'e'+d+'_'+r,on:st._effs?r===0&&st._effs.includes(d):r===0&&!near});r++})}
  $('efList').innerHTML=st.eff.length?st.eff.map((e,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${e.on?'checked':''} aria-label="Surligner cet effort"><input type="text" data-i="${i}" value="${esc(e.label)}" aria-label="Étiquette de l'effort"><small>au km ${Math.round(e.km)}</small></div>`).join(''):'Sortie trop courte pour calculer les efforts.';
 }
 $('efList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='checkbox'){st.eff[+i].on=e.target.checked;render()}});
@@ -423,14 +427,14 @@ function analyse(segs){
  for(const p of F)if(p.pw!=null){const k=Math.min(nb-1,Math.floor(p.cd/cs));acc[k][0]+=p.pw;acc[k][1]++}
  const avg=acc.map(a=>a[1]?a[0]/a[1]:null);for(const p of F)p._i=avg[Math.min(nb-1,Math.floor(p.cd/cs))];
  const av=avg.filter(v=>v!=null);st.rng.int=av.length?[Math.min(...av),Math.max(...av)]:[null,null];st.chunkKm=cs/1000;
- const ok={solid:1,hill:!!st.R,int:st.rng.int[0]!=null,alt:!!st.R,spd:st.rng.spd[0]!=null};
+ const ok={solid:1,slope:!!st.R,hill:!!st.R,int:st.rng.int[0]!=null,alt:!!st.R,spd:st.rng.spd[0]!=null};
  for(const o of $('cm').options)o.disabled=!ok[o.value];
  if(st._cmSaved&&ok[st._cmSaved])$('cm').value=st._cmSaved;
  if(!ok[$('cm').value])$('cm').value='solid';st.cm=$('cm').value;
  // montées
  st.climbs=st.R?findClimbs(st.R.E,st.R.step).map((c,i)=>{const pk=F.reduce((b,p)=>Math.abs(p.cd-c.e)<Math.abs(b.cd-c.e)?p:b,F[0]);
   return {...c,label:`${(c.len/1000).toFixed(1).replace('.',',')} km à ${c.grade.toFixed(1).replace('.',',')} %`,lat:pk.lat,lon:pk.lon,key:'c'+i,on:false}}):[];
- [...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,4).forEach(c=>c.on=true);
+ [...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,st._climbs??4).forEach(c=>c.on=true);
  clUI();
 }
 function findClimbs(E,step){
@@ -474,6 +478,7 @@ function drawColored(ctx,pj,TC){
 function legendRows(prof){
  if(!$('lg').checked)return [];const R=[],m=st.cm,f=+$('ftp').value;
  if(prof&&$('pslope').checked&&st.R){const L=SLC.map(c=>[c[2],c[3]]);R.push(['chips',L.slice(0,4)],['chips',L.slice(4)])}
+ if(m==='slope'&&!(prof&&$('pslope').checked)){const L=SLC.map(c=>[c[2],c[3]]);R.push(['chips',L.slice(0,4)],['chips',L.slice(4)])}
  if(m==='alt')R.push(['grad','Altitude',Math.round(st.rng.alt[0])+' m',Math.round(st.rng.alt[1])+' m']);
  if(m==='int')R.push(['grad','Puissance moy. / 5 km',Math.round(st.rng.int[0])+' W',Math.round(st.rng.int[1])+' W']);
  if(m==='hill')R.push(['grad','Vallonnement','0','20 m/km']);
@@ -623,7 +628,7 @@ function sty(ctx){
  ctx._txt=true;
  return {X,TC,TR,pal,ink};
 }
-const FIELDS=[['Distance','Dist'],['Temps','Time'],['Dénivelé','Ele'],['Puissance','Pow'],['FC moy.','Hr']];
+const FIELDS=[['Distance','Dist'],['Temps','Time'],['Vitesse','Spd'],['Dénivelé','Ele'],['Puissance','Pow'],['FC moy.','Hr']];
 const ls=(ctx,v)=>{if('letterSpacing' in ctx)ctx.letterSpacing=v};
 function drawSticker(cv){
  const W=1080,PD=56,ctx=cv.getContext('2d');
@@ -756,7 +761,7 @@ function drawRec(cv){
   ctx.textAlign='right';ctx.font=tf(62);ink(pal(i+1));ctx.fillText(Math.round(r.w).toLocaleString('fr-FR')+' W',vx,cy+66)});
  ctx.textAlign='center';
 }
-const KEYS=['Title','Sub','Start','End','Dist','Time','Ele','Pow','Hr'];
+const KEYS=['Title','Sub','Start','End','Dist','Time','Spd','Ele','Pow','Hr'];
 function miniDraw(){const a=$('cv'),m=$('cvm');m.width=a.width/3;m.height=a.height/3;const c=m.getContext('2d');c.clearRect(0,0,m.width,m.height);c.drawImage(a,0,0,m.width,m.height)}
 function render(){
  $('wv').textContent=st.w;$('smv').textContent=st.sm?st.sm:'aucun';
@@ -777,16 +782,17 @@ function sums(){
  set('sumTy',FONTS[FI][0].split(' — ')[0],0);
 }
 // ---------- modèles et réglages retenus ----------
-const CHK=['cSub','cDist','cTime','cEle','cPow','cHr','cProf','pslope','lg','pwOn','zbar'];
+const CHK=['cSub','cDist','cTime','cSpd','cEle','cPow','cHr','cProf','pslope','lg','pwOn','zbar'];
 const TPL={
- simple:{color:'#ffffff',tc:'auto',fi:0,cm:'solid',w:12,mk:true,fxT:'outline',fxR:'outline',cProf:false,lg:false,pwOn:false,cPow:false,climbs:0},
- flandrienne:{color:'#ffffff',tc:'auto',fi:1,cm:'hill',w:10,mk:true,fxT:'outline',fxR:'outline',cProf:true,pslope:true,lg:true,pwOn:false,cPow:false,climbs:4},
- entrainement:{color:'#ffffff',tc:'auto',fi:3,cm:'int',w:10,mk:true,fxT:'outline',fxR:'outline',cProf:true,pslope:false,lg:true,pwOn:true,zbar:true,cPow:true,climbs:0},
- noel:{color:'#e3262f',tc:'#1fa04f',fi:6,cm:'solid',w:14,mk:true,fxT:'outline',fxR:'outline',cProf:false,lg:false,pwOn:false,cPow:false,climbs:0}};
+ simple:{color:'#ffffff',tc:'auto',fi:0,cm:'solid',w:12,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:false,cHr:false,cProf:false,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
+ ascension:{color:'#ffffff',tc:'auto',fi:0,cm:'slope',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
+ ascension2:{color:'#ffffff',tc:'auto',fi:0,cm:'slope',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:1,effs:[]},
+ entrainement:{color:'#ffffff',tc:'auto',fi:0,cm:'int',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[]},
+ entrainement2:{color:'#ffffff',tc:'auto',fi:0,cm:'int',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[1200]}};
 let ready=false;
 function setPow(){const ps=st.ps;if(ps)$('fPow').value=Math.round($('pMode').value==='nz'?ps.avgNZ:ps.avg).toLocaleString('fr-FR')+' W'}
 $('pMode').onchange=()=>{setPow();render()};
-function getSettings(){const o={pMode:$('pMode').value,color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,fxT:st.fxT,fxR:st.fxR};for(const k of CHK)o[k]=$(k).checked;return o}
+function getSettings(){const o={climbs:st._climbs,effs:st._effs,pMode:$('pMode').value,color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,fxT:st.fxT,fxR:st.fxR};for(const k of CHK)o[k]=$(k).checked;return o}
 function saveSettings(){if(!ready)return;try{localStorage.setItem('sv-settings',JSON.stringify(getSettings()))}catch(e){}}
 function applySettings(o){
  if(o.color==='xmas')o.color='#e3262f'; // ancien style en pointillés, retiré
@@ -800,6 +806,9 @@ function applySettings(o){
  $('pwOpts').hidden=!$('pwOn').checked;
  if(o.pMode){$('pMode').value=o.pMode;setPow()}
  if(o.cm){const op=$('cm').querySelector(`option[value="${o.cm}"]`);if(op&&!op.disabled){$('cm').value=o.cm;st.cm=o.cm}}
+ if(o.effs){st._effs=o.effs;for(const e of st.eff||[])e.on=false;for(const d of o.effs){const e=(st.eff||[]).find(x=>x.d===d);if(e)e.on=true}
+  for(const c of $('efList').querySelectorAll('input[type=checkbox]'))c.checked=st.eff[+c.dataset.i].on}
+ if(o.climbs!=null)st._climbs=o.climbs;
  if(o.climbs!=null&&st.climbs){for(const c of st.climbs)c.on=false;[...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,o.climbs).forEach(c=>c.on=true);clUI()}
  if(o.fi!=null&&FONTS[o.fi]){$('ft').value=o.fi;$('ft').onchange({target:{value:o.fi}})}else render();
 }
@@ -943,8 +952,8 @@ ready=true;
 (function sample(){
  const way=[[50.846,4.352],[50.87,4.25],[50.93,4.05],[51.0,3.85],[51.05,3.72],[51.12,3.55],[51.18,3.38],[51.21,3.22],[51.215,3.05],[51.23,2.92]];
  let pts=[],t=Date.UTC(2026,10,29,8,30);
- for(let i=1;i<way.length;i++){const [a,b]=[way[i-1],way[i]];for(let j=0;j<30;j++){const f=j/30,w=Math.sin((i*30+j)/4)*0.006;
-  const q=i*30+j;pts.push({lat:a[0]+(b[0]-a[0])*f+w,lon:a[1]+(b[1]-a[1])*f+w*0.6,ele:20+12*Math.sin(q/9)+(q>130&&q<170?40*Math.sin((q-130)/40*Math.PI):0),pw:Math.max(0,Math.round(195+55*Math.sin(q/7)+35*Math.sin(q/2.3))),t:(t+=36e3)})}}
+ for(let i=1;i<way.length;i++){const [a,b]=[way[i-1],way[i]];for(let j=0;j<60;j++){const f=j/60,w=Math.sin((i*60+j)/8)*0.006;
+  const q=i*30+j/2;pts.push({lat:a[0]+(b[0]-a[0])*f+w,lon:a[1]+(b[1]-a[1])*f+w*0.6,ele:20+12*Math.sin(q/9)+(q>130&&q<170?40*Math.sin((q-130)/40*Math.PI):0),pw:Math.max(0,Math.round(200+55*Math.sin(q/7)+35*Math.sin(q/2.3))),t:(t+=30.95e3)})}}
  st.segs=[pts];st.pwr=pts.map(p=>[p.t,p.pw]);st.name='exemple';stats(st.segs,'');render();
 })();
 
