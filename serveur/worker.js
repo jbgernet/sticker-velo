@@ -3,7 +3,7 @@
 import COMPTE_HTML from './compte.html';
 
 const PRIX = 999; // centimes
-const COOKIE = '__Host-trace';
+const COOKIE = '__Host-trace', APPAREIL = '__Host-appareil';
 const JOUR = 86400, DUREE_SESSION = 60 * JOUR, MAX_APPAREILS = 5;
 const now = () => Math.floor(Date.now() / 1000);
 const enc = new TextEncoder();
@@ -25,8 +25,8 @@ function egal(a, b) { // comparaison à durée constante
   return d === 0;
 }
 const json = (o, statut = 200, entetes = {}) => new Response(JSON.stringify(o), { status: statut, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...entetes } });
-const cookie = (v, age) => `${COOKIE}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
-const lireCookie = req => ((req.headers.get('Cookie') || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]+)`)) || [])[1];
+const cookie = (v, age, nom = COOKIE) => `${nom}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+const lireCookie = (req, nom = COOKIE) => ((req.headers.get('Cookie') || '').match(new RegExp(`(?:^|;\\s*)${nom}=([\\w-]+)`)) || [])[1];
 const modeTest = env => env.MODE_TEST === 'oui';
 
 function stripeActif(env) {
@@ -82,6 +82,19 @@ const etat = (c, env) => ({
   prix: PRIX, test: modeTest(env), simulation: simulation(env), courriel: !!env.RESEND_API_KEY,
 });
 async function exiger(req, env) { const c = await lireSession(req, env); if (!c) throw new Refus(401, 'Connecte-toi d’abord.'); return c }
+// ---------- stickers gratuits ----------
+// Comptés par appareil (cookie) et, si la personne est connectée, par compte : le plus élevé des deux fait foi.
+const gratuits = env => Math.max(0, parseInt(env.GRATUITS ?? '2', 10) || 0);
+async function clesGratuits(req, c) {
+  const a = lireCookie(req, APPAREIL);
+  return [a && 'a:' + await sha(a), c && 'c:' + c.id].filter(Boolean);
+}
+async function reste(env, cles, c) {
+  if (c && c.acces_fin) return 0; // ancien client : plus d'essai
+  if (!cles.length) return gratuits(env);
+  const r = await env.DB.prepare(`SELECT MAX(n) AS n FROM gratuits WHERE cle IN (${cles.map(() => '?').join()})`).bind(...cles).first();
+  return Math.max(0, gratuits(env) - (r.n || 0));
+}
 const relire = (env, id) => env.DB.prepare('SELECT * FROM comptes WHERE id=?').bind(id).first();
 
 // ---------- paiement ----------
@@ -196,11 +209,23 @@ const API = {
     return json(etat(await relire(env, j.compte), env), 200, await ouvrirSession(env, j.compte));
   },
 
+  async telecharger(req, env) {
+    const c = await lireSession(req, env);
+    if (actif(c)) return json({ reste: null });
+    let cles = await clesGratuits(req, c), entetes = {};
+    if (!lireCookie(req, APPAREIL)) {
+      await limiter(env, 'appareil', ip(req), 100, 3600);
+      const a = alea(16); cles.push('a:' + await sha(a)); entetes = { 'Set-Cookie': cookie(a, 400 * JOUR, APPAREIL) };
+    }
+    await env.DB.batch(cles.map(k => env.DB.prepare('INSERT INTO gratuits (cle,n) VALUES (?,1) ON CONFLICT(cle) DO UPDATE SET n=n+1').bind(k)));
+    return json({ reste: await reste(env, cles, c) }, 200, entetes);
+  },
+
   async supprimer(req, env, d) {
     const c = await exiger(req, env);
     await limiter(env, 'supprimer', c.id, 10, 900);
     if (!egal(await hacher(env, c.sel, lireCle(d.cle)), c.hache)) throw new Refus(401, 'Mot de passe incorrect.');
-    await env.DB.batch(['DELETE FROM sessions WHERE compte=?', 'DELETE FROM jetons WHERE compte=?', 'DELETE FROM comptes WHERE id=?'].map(q => env.DB.prepare(q).bind(c.id)));
+    await env.DB.batch(["DELETE FROM gratuits WHERE cle='c:'||?", 'DELETE FROM sessions WHERE compte=?', 'DELETE FROM jetons WHERE compte=?', 'DELETE FROM comptes WHERE id=?'].map(q => env.DB.prepare(q).bind(c.id)));
     return json(etat(null, env), 200, { 'Set-Cookie': cookie('', 0) });
   },
 
@@ -256,19 +281,16 @@ async function api(req, env, nom) {
 }
 
 // ---------- pages ----------
-// DEMO, pour ceux qui n'ont pas d'accès actif :
-//   filigrane : tout fonctionne, le sticker téléchargé porte un filigrane
-//   apercu    : aperçu avec filigrane, téléchargement réservé
-//   ferme     : la page du compte s'affiche à la place de l'éditeur
+// Sans accès actif : GRATUITS téléchargements (2 par défaut) avec la mention de l'app, puis l'aperçu seulement.
 async function editeur(req, env) {
-  const c = await lireSession(req, env), ok = actif(c), demo = env.DEMO || 'filigrane';
-  if (!ok && demo === 'ferme') return Response.redirect(new URL('/compte', req.url).href, 302);
+  const c = await lireSession(req, env), ok = actif(c);
+  const acces = ok ? { actif: true } : { actif: false, reste: await reste(env, await clesGratuits(req, c), c), gratuits: gratuits(env), ancien: !!(c && c.acces_fin) };
   const r = await env.ASSETS.fetch(new Request(new URL('/', req.url)));
   const page = new Response(r.body, { status: r.status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } });
   const rw = new HTMLRewriter()
-    .on('head', { element(e) { e.append(`<script>window.ACCES=${JSON.stringify({ actif: ok, demo })}</script>`, { html: true }) } })
+    .on('head', { element(e) { e.append(`<script>window.ACCES=${JSON.stringify(acces)}</script>`, { html: true }) } })
     .on('.top .wrap', { element(e) { e.append(`<a href="/compte" style="margin-left:auto;color:inherit;font-weight:600;padding:8px 0">${c ? 'Mon compte' : 'Connexion'}</a>`, { html: true }) } });
-  if (!ok) rw.on('#msg', { element(e) { e.before(`<p class="msg"><a href="/compte" style="color:var(--ink);font-weight:600">${demo === 'apercu' ? 'Télécharger mes stickers' : 'Enlever le filigrane'} : 9,99 € pour un an</a></p>`, { html: true }) } });
+  if (!ok) rw.on('#msg', { element(e) { e.before('<p class="msg" id="offre"></p>', { html: true }) } });
   return rw.transform(page);
 }
 

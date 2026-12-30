@@ -35,3 +35,7 @@ CREATE TABLE IF NOT EXISTS essais (  -- limite de tentatives
   n INTEGER NOT NULL,
   expire INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS gratuits (  -- stickers gratuits, par appareil (a:) ou par compte (c:)
+  cle TEXT PRIMARY KEY,
+  n INTEGER NOT NULL
+);

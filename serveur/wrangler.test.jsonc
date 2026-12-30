@@ -6,5 +6,5 @@
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   "assets": { "directory": "..", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [{ "binding": "DB", "database_name": "trace-sticker-test", "database_id": "eb3e1e69-b956-4b08-89ae-daa9292f951e" }],
-  "vars": { "MODE_TEST": "oui", "DEMO": "filigrane", "EMAIL_DE": "Trace Sticker Story <onboarding@resend.dev>" }
+  "vars": { "MODE_TEST": "oui", "GRATUITS": "2", "EMAIL_DE": "Trace Sticker Story <onboarding@resend.dev>" }
 }

@@ -26,16 +26,16 @@ async function serveur(port, vars) {
   let log = ''; p.stdout.on('data', d => log += d); p.stderr.on('data', d => log += d); procs.push(p);
   for (let i = 0; i < 80; i++) { try { await fetch(`http://localhost:${port}/compte`); break } catch { if (i === 79) throw new Error(log); await new Promise(r => setTimeout(r, 500)) } }
   const o = `http://localhost:${port}`;
-  return () => { let c = ''; const f = async (nom, d, h = {}) => {
+  return () => { let c = ''; const pots = {}; const f = async (nom, d, h = {}) => {
     const r = await fetch(`${o}/api/${nom}`, { method: 'POST', headers: { Origin: o, 'Content-Type': 'application/json', Cookie: c, ...h }, body: JSON.stringify(d || {}) });
-    const k = r.headers.get('set-cookie'); if (k) c = k.split(';')[0]; return { s: r.status, k, ...(await r.json()) } };
+    const k = r.headers.get('set-cookie'); if (k) { const [n, v] = k.split(';')[0].split('='); pots[n] = v; c = Object.entries(pots).map(x => x.join('=')).join('; ') } return { s: r.status, k, ...(await r.json()) } };
     f.page = async p => (await fetch(o + p, { headers: { Cookie: c }, redirect: 'manual' })); f.o = o; return f };
 }
 const K = 'k'.repeat(43), K2 = 'z'.repeat(43), AN = 365 * 86400, t0 = () => Date.now() / 1000;
 const presque = (a, b) => assert(Math.abs(a - b) < 2 * 86400 + 60, `${a} ≠ ${b}`);
 let n = 0; const ok = m => console.log(`ok ${++n} ${m}`);
 try {
-  const [sim, str, reel, relle2] = await Promise.all([serveur(8801, {}), serveur(8802, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec', STRIPE_API: 'http://localhost:8899', RESEND_API_KEY: 're', RESEND_API: 'http://localhost:8899' }), serveur(8803, { STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_API: 'http://localhost:8899' }), serveur(8804, { MODE_TEST: 'non', DEMO: 'ferme' })]);
+  const [sim, str, reel, relle2] = await Promise.all([serveur(8801, {}), serveur(8802, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec', STRIPE_API: 'http://localhost:8899', RESEND_API_KEY: 're', RESEND_API: 'http://localhost:8899' }), serveur(8803, { STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_API: 'http://localhost:8899' }), serveur(8804, { MODE_TEST: 'non', GRATUITS: '0' })]);
 
   const a = sim();
   assert.equal((await a('moi')).compte, null);
@@ -49,7 +49,7 @@ try {
   assert.equal((await a('moi', {}, { Origin: 'https://mechant.fr' })).s, 403); assert.equal((await a('constructor')).s, 404); ok('origine et route');
   assert(!JSON.stringify(sql('SELECT * FROM comptes')).includes(K)); assert.equal(sql('SELECT * FROM sessions').length, 2); ok('clé absente de la base');
 
-  assert.match(await (await a.page('/')).text(), /ACCES=\{"actif":false,"demo":"filigrane"\}/);
+  assert.match(await (await a.page('/')).text(), /ACCES=\{"actif":false,"reste":2,"gratuits":2,"ancien":false\}/);
   for (const p of ['/index.html', '/index', '/%69ndex.html', '//', '/index.html/']) { const q = await a.page(p); if (q.status === 200) assert.match(await q.text(), /"actif":false/, p) }
   assert.equal((await a.page('/serveur/worker.js')).status, 404); assert.equal((await a.page('/icon-192.png')).status, 200); ok('éditeur contrôlé, code du serveur non servi');
   assert.equal((await a('payer', {})).s, 400); assert.equal((await sim()('payer', { accord: true })).s, 401);
@@ -58,6 +58,13 @@ try {
   assert.match(await (await a.page('/')).text(), /"actif":true/);
   r = await a('simuler', { action: 'payer' }); presque(r.compte.fin, t0() + 2 * AN); ok('paiement simulé, un an, puis prolongation');
   r = await a('simuler', { action: 'expirer' }); assert.equal(r.compte.actif, false); assert.match(await (await a.page('/')).text(), /"actif":false/); ok('accès expiré');
+
+  // stickers gratuits
+  const g = sim(), g2 = sim(), res = async f => +(await (await f.page('/')).text()).match(/"reste":(\d+)/)[1];
+  assert.equal((await g('telecharger')).reste, 1); assert.equal(await res(g), 1); assert.equal((await g('telecharger')).reste, 0); assert.equal((await g('telecharger')).reste, 0); assert.equal(await res(g), 0);
+  await g('inscription', { email: 'g@ex.fr', cle: K }); assert.equal(await res(g), 0); ok('deux gratuits, puis plus rien, même avec un nouveau compte');
+  await g2('inscription', { email: 'g2@ex.fr', cle: K }); await g2('telecharger'); await g2('telecharger'); const g3 = sim(); await g3('connexion', { email: 'g2@ex.fr', cle: K }); assert.equal(await res(g3), 0); ok('la limite suit le compte sur un autre appareil');
+  await g3('simuler', { action: 'payer' }); assert.equal((await g3('telecharger')).reste, null); await g3('simuler', { action: 'expirer' }); assert.equal(await res(g3), 0); assert.equal(await res(a), 0); ok('payé : illimité ; terminé : bloqué');
 
   // Stripe
   const c = str(), d = str(); await c('inscription', { email: 'c@ex.fr', cle: K }); await d('inscription', { email: 'd@ex.fr', cle: K });
@@ -87,6 +94,6 @@ try {
   let st; for (let i = 0; i < 12; i++) st = (await sim()('connexion', { email: 'a@ex.fr', cle: K2 })).s; assert.equal(st, 429); ok('tentatives limitées');
 
   const l = reel(); await l('inscription', { email: 'l@ex.fr', cle: K }); assert.equal((await l('payer', { accord: true })).s, 503); assert.equal((await l('simuler', { action: 'payer' })).s, 404); ok('clé Stripe réelle refusée en mode test');
-  const m = relle2(); await m('inscription', { email: 'm@ex.fr', cle: K }); assert.equal((await m('payer', { accord: true })).s, 503); assert.equal((await m('simuler', { action: 'payer' })).s, 404); assert.equal((await m.page('/')).status, 302); ok('hors mode test : pas de simulation ; démo fermée');
+  const m = relle2(); await m('inscription', { email: 'm@ex.fr', cle: K }); assert.equal((await m('payer', { accord: true })).s, 503); assert.equal((await m('simuler', { action: 'payer' })).s, 404); assert.match(await (await m.page('/')).text(), /"reste":0/); ok('hors mode test : pas de simulation ; zéro gratuit possible');
   console.log('TOUT EST BON');
 } catch (e) { console.error(e); process.exitCode = 1 } finally { for (const p of procs) { try { process.kill(-p.pid) } catch {} } faux.close(); process.exit() }

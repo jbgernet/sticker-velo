@@ -181,6 +181,9 @@ const $=id=>document.getElementById(id);
 const COLORS=[['Jaune','#ffd21f'],['Blanc','#ffffff'],['Noir','#151515']];
 // Compte Instagram de l'app : laisser vide pour ne pas afficher de mention « fait avec @… » en bas du sticker.
 const BRAND={handle:''};
+// Version avec comptes : le serveur pose window.ACCES = {actif, reste, gratuits}. Sans lui, rien ne change.
+const essai=()=>!!window.ACCES&&!ACCES.actif;
+const mention=()=>BRAND.handle?'fait avec @'+BRAND.handle:essai()?'Trace Sticker Story':'';
 const SM=1; // lissage de la trace, en px
 const st={cm:'solid',climbs:[],off:{},hit:[],sess:null,segs:[],color:'#ffd21f',w:11,tc:'#ffffff',zones:false,fx:'shadow',tpl:'simple',loaded:false,name:'trace'};
 
@@ -477,7 +480,7 @@ function drawSticker(cv){
  const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
  const ZH=st.zones&&zoneTimes()?124:0;
  const blocks=[tH,th,pH,ZH,sH].filter(Boolean);
- const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0)+(BRAND.handle?44:0));
+ const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0)+(mention()?44:0));
  cv.width=W;cv.height=Math.max(H,200);ctx.clearRect(0,0,W,cv.height);
  const {TC,TR,ink}=sty(ctx);
  let y=PD,first=true;const next=()=>{if(!first)y+=GAP;first=false};
@@ -537,16 +540,7 @@ function drawSticker(cv){
    let ls0=3,lf=32;ctx.font=`600 ${lf}px ${BF}`;ls(ctx,ls0+'px');while(ctx.measureText(l.toUpperCase()).width>cw-12&&lf>22){lf-=2;ctx.font=`600 ${lf}px ${BF}`}
    ink(TC);ctx.fillText(l.toUpperCase(),cx,y+30);ls(ctx,'0px');
    ctx.font=tf(fs);ink(TC);ctx.fillText(v,cx,y+128)})}
- if(window.ACCES&&!ACCES.actif)filigrane(ctx,W,cv.height);
- if(BRAND.handle){ctx.save();ctx.font=`500 28px ${BF}`;ink(TC);ctx.globalAlpha=.85;ctx.textAlign='center';ftext(ctx,'fait avec @'+BRAND.handle,W/2,cv.height-PD+18);ctx.restore()}
-}
-// sans accès actif (window.ACCES est posé par le serveur) : le nom de l'app en travers du sticker
-function filigrane(ctx,W,H){
- ctx.save();noSH(ctx);ctx._noOl=true;ctx.textAlign='center';ctx.font='700 58px "Barlow Condensed",Impact,sans-serif';ctx.translate(W/2,H/2);ctx.rotate(-Math.PI/7);
- ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.3)';ctx.fillStyle='rgba(255,255,255,.5)';
- const t='TRACE STICKER STORY',n=Math.ceil(H/520)+1;
- for(let i=-n;i<=n;i++)for(const x of [-660,0,660]){const X=x+(i%2?330:0),Y=i*260;ctx.strokeText(t,X,Y);ctx.fillText(t,X,Y)}
- ctx._noOl=false;ctx.restore();
+ if(mention()){ctx.save();ctx.font=`600 32px ${BF}`;ink(TC);ctx.globalAlpha=.85;ctx.textAlign='center';ftext(ctx,mention(),W/2,cv.height-PD+18);ctx.restore()}
 }
 function drawProf(ctx,x,y,w,h,c){
  const R=st.R;if(!R)return;const E=R.E,n=E.length,D=(n-1)*R.step||1;let mn=1/0,mx=-1/0;for(const e of E){mn=Math.min(mn,e);mx=Math.max(mx,e)}
@@ -661,7 +655,7 @@ function load(g,fname){
  try{st.segs=g.segs;st.pwr=g.pwr||[];st.off={};st.sess=g.sess||null;st.towns=[];$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
   stats(g.segs,g.name);
   if(!tplUI()[st.tpl]){st.tpl='simple';applySettings(TPL.simple);tplUI()} // modèle impossible avec ce fichier
-  render();st.loaded=true;$('fname').textContent=fname;$('fileRow').hidden=false;$('go').textContent='Télécharger le sticker';$('msg').textContent='';$('fallback').innerHTML=''}
+  render();st.loaded=true;$('fname').textContent=fname;$('fileRow').hidden=false;$('msg').textContent='';offre();$('fallback').innerHTML=''}
  catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}
 }
 async function readFile(f){if(!f)return;
@@ -682,28 +676,42 @@ $('ftp').addEventListener('input',e=>{try{localStorage.setItem('sv-ftp',e.target
 for(const k of KEYS){$('f'+k).addEventListener('input',render);if($('c'+k))$('c'+k).addEventListener('change',render)}
 $('bgt').onclick=()=>$('prev').classList.toggle('light');
 
+// ---------- stickers gratuits ----------
+function offre(){
+ const fini=essai()&&ACCES.reste<1,p=$('offre');
+ if(st.loaded)$('go').textContent=fini?'Débloquer les téléchargements':'Télécharger le sticker';
+ if(!p||!essai())return;
+ const n=ACCES.gratuits;
+ p.innerHTML=(fini?(n>0&&!ACCES.ancien?`Tes ${n} stickers gratuits sont utilisés. `:''):`Encore ${ACCES.reste} sticker${ACCES.reste>1?'s':''} gratuit${ACCES.reste>1?'s':''}, avec la mention « Trace Sticker Story ». `)+'<a href="/compte" style="color:var(--ink);font-weight:600">Illimité et sans mention : 9,99 € pour un an</a>';
+}
+// appelé seulement quand le sticker est bien parti : un partage annulé ne compte pas
+function compter(){
+ if(!essai())return;ACCES.reste=Math.max(0,ACCES.reste-1);offre();
+ fetch('/api/telecharger',{method:'POST',body:'{}',keepalive:true}).then(r=>r.ok?r.json():null).then(o=>{if(o){ACCES.reste=o.reste;offre()}}).catch(()=>{});
+}
+offre();
 // ---------- export ----------
 function pngBlob(){
  return new Promise((ok,ko)=>{const c=document.createElement('canvas');drawSticker(c);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')})
 }
 async function save(){
- if(window.ACCES&&!ACCES.actif&&ACCES.demo==='apercu'){location.href='/compte';return}
+ if(essai()&&ACCES.reste<1){location.href='/compte';return}
  const name=`${st.name}-sticker.png`,blob=await pngBlob();
  const file=new File([blob],name,{type:blob.type});
  // iPhone / Android : feuille de partage -> « Enregistrer l'image »
  const touch=matchMedia('(pointer:coarse)').matches;
  if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share({files:[file]});$('msg').textContent='';return}
+  try{await navigator.share({files:[file]});$('msg').textContent='';compter();return}
   catch(e){if(e&&e.name==='AbortError'){$('msg').textContent='Partage annulé.';return}}
  }
  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent=`${name} téléchargé.`;return}
+  setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent=`${name} téléchargé.`;compter();return}
  catch(e){fallback(blob,name)}
 }
 function fallback(blob,name){
  const u=URL.createObjectURL(blob);
  $('msg').textContent='Téléchargement impossible : fais un clic droit (ou un appui long) sur l’image ci-dessous, puis « Enregistrer l’image ».';
- $('fallback').innerHTML='';const im=document.createElement('img');im.src=u;im.alt=name;$('fallback').appendChild(im);
+ $('fallback').innerHTML='';const im=document.createElement('img');im.src=u;im.alt=name;$('fallback').appendChild(im);compter();
 }
 // ---------- déplacer les noms à la main ----------
 {const cv=$('cv');let drag=null;

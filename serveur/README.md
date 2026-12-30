@@ -16,11 +16,11 @@ Ce dossier n'est pas encore branché sur l'app en ligne : `wrangler.jsonc`, à l
 | `EMAIL_DE` | variable | Expéditeur des e-mails. |
 | `MODE_TEST` | variable | `oui` : bandeau, simulation, clés réelles refusées. |
 | `PAIEMENTS_REELS` | variable | `oui` pour accepter une clé réelle (et `MODE_TEST` retiré). |
-| `DEMO` | variable | `filigrane`, `apercu` (téléchargement réservé) ou `ferme`. |
+| `GRATUITS` | variable | Nombre de stickers gratuits, avec la mention « Trace Sticker Story » (2 par défaut). |
 
 Ne jamais écrire un secret dans ce dépôt.
 
 ## Limites connues
 - L'adresse e-mail n'est pas confirmée à l'inscription.
-- Le dessin du sticker se fait dans le navigateur : une personne qui sait programmer peut retirer le filigrane. Tant que le dépôt et GitHub Pages sont publics, l'app complète reste accessible à côté.
+- Le dessin du sticker se fait dans le navigateur : une personne qui sait programmer peut contourner la limite et la mention. Les stickers gratuits sont comptés par appareil et par compte : effacer les données du navigateur ou passer en navigation privée remet l'essai à zéro. Tant que le dépôt et GitHub Pages sont publics, l'app complète reste accessible à côté.
 - Un remboursement partiel ne retire pas l'accès.
