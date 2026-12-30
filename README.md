@@ -7,7 +7,7 @@ Tout se passe dans le navigateur : le fichier GPX/FIT n'est jamais envoyé sur u
 ## Fonctions
 - 5 modèles : Simple, Ascension, Ascension + col, Entraînement, Entraînement + effort. Seuls ceux que le fichier permet sont proposés.
 - Titre, sous-titre, couleur, chiffres à cocher et modifiables.
-- « Plus d'options » : villes, montées, meilleurs efforts, coloration de la trace, profil, couleur du texte, police, épaisseur.
+- « Plus d'options » : villes, montées, meilleurs efforts, coloration de la trace, profil, couleur du texte, relief (ombre ou contour), police, épaisseur.
 
 ## Utilisation
 1. Ouvrir l'app (sur iPhone : Safari > Partager > « Sur l'écran d'accueil » pour l'installer).
