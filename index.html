@@ -16,275 +16,180 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Anton&family=Bebas+Neue&family=Oswald:wght@700&family=Montserrat:wght@800&family=Archivo+Black&family=Permanent+Marker&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE: outil d'atelier, direct, sportif, sans fioritures.
-IDEA: la feuille de route d'une classique flandrienne — bandeau jaune, chiffres de course.
-PICTURE: la trace elle-même, grande, sur damier de transparence, prête à exporter.
-COLOUR and TYPE: jaune Flandre #ffd21f dominant, encre presque noire, blanc ; Barlow Condensed + Barlow.
-LAYOUT: bandeau titre ; aperçu à gauche, réglages et chiffres à droite ; empilé sous 860px.
+VOICE: direct, sportif, sans fioritures.
+PRINCIPE: un écran, quatre choix (modèle, titre, couleur, chiffres), un bouton. Le reste est replié dans « Plus d'options ».
+COULEUR et TYPE: jaune Flandre #ffd21f, encre presque noire, blanc ; Barlow Condensed + Barlow.
 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#151515,#f2f2f2);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e2e2e2,#2e2e2e);--card:light-dark(#f6f6f4,#1d1d1d);--y:#ffd21f;--yink:#151515}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f2f2f2);--inv:light-dark(#fff,#151515);--soft:light-dark(#666,#a8a8a8);--line:light-dark(#e2e2e2,#333);--y:#ffd21f;--act:light-dark(#151515,#ffd21f);--on:light-dark(#fff,#151515)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
-.top{background:var(--y);color:var(--yink);padding-bottom:clamp(20px,3vw,32px)}
-.top .in,.main{max-width:1240px;margin:0 auto}
-h1{font:700 clamp(34px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
-.top p{margin:0;max-width:62ch;font-size:17px}
-.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;padding-top:clamp(16px,2.5vw,32px)}
-.top{padding-top:clamp(18px,3vw,32px)}
-.top h1{font-size:clamp(28px,4.2vw,44px)}
-.stage{position:sticky;top:12px;z-index:15}
-.stage .prev{max-height:calc(100vh - 110px)}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
-.btn.big{flex:1 1 220px}
-.panel{display:grid;gap:14px}
-.tpl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tpl button{text-align:left;padding:10px 12px;min-height:60px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:15px Barlow,sans-serif}
-.tpl button b{display:block;font-size:16px}.tpl button span{font-size:13px;color:var(--soft)}
-.tpl button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.sec{background:var(--card);border-radius:14px}
-.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;font:700 20px/1.1 "Barlow Condensed",sans-serif}
-.sec>summary::-webkit-details-marker{display:none}
-.sec>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin-left:4px;transition:transform .15s}
-.sec[open]>summary::after{transform:rotate(-135deg)}
-.sec>summary span{flex:1}
-.sec>summary em{font:500 13px Barlow,sans-serif;font-style:normal;color:var(--soft);background:var(--bg);border-radius:20px;padding:3px 10px;white-space:nowrap}
-.sec>summary em.on{background:#151515;color:#fff}
-:root[data-theme=dark] .sec>summary em.on{background:var(--y);color:#151515}
-.sec>:not(summary){margin-left:18px;margin-right:18px}.sec>:last-child{margin-bottom:18px}
-.sec>.note:first-of-type{margin-top:0}
-.dl{position:sticky;bottom:0;z-index:12;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-.dl .msg{margin:6px 0 0}
-@media(max-width:860px){
- .main{grid-template-columns:minmax(0,1fr);gap:14px}
- .stage{top:0;margin:0 calc(-1*max(5vw,16px));padding:8px max(5vw,16px);background:var(--bg);box-shadow:0 8px 14px -12px rgba(0,0,0,.5)}
- .stage .prev{aspect-ratio:auto;max-height:none;padding:2%}
- .stage .prev{height:33vh}
- .tools{margin-top:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tools .btn.sm{flex:none;min-height:34px;font-size:13px;padding:0 10px}
- .hm{display:none}
- .dl{padding:8px 0 calc(8px + env(safe-area-inset-bottom))}.dl .acts{flex-wrap:nowrap}.dl .btn{min-height:46px}.dl .btn.big{flex:1 1 auto}
-}
-@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;transition:border-color .15s,background .15s}
-.drop.over{border-color:var(--y);background:light-dark(#fffbe6,#2a2508)}
-.drop .t{flex:1 1 220px}
-.drop b{display:block}
-.drop small{color:var(--soft)}
-.prev{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:9/12;display:grid;place-items:center;padding:6%;
- background-color:#cfcfcf;background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);background-size:28px 28px;background-position:0 0,14px 14px}
-.prev.dark{background-color:#262626;background-image:linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%),linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%)}
-.prev canvas{position:absolute;inset:3%;width:94%;height:94%;object-fit:contain;display:block}
-.prev.moving canvas{touch-action:none;cursor:grab}
-#mvBtn[aria-pressed=true]{background:#151515;color:#fff;border-color:#151515}
-.fld{margin-bottom:10px}.fld label{font-size:14px;margin-bottom:4px}
-.ln{display:flex;gap:10px;align-items:center}
-.ln input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#151515}
-.ln input[type=text]{flex:1;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-.ln input[type=text]:disabled{opacity:.45}
-input[type=number]{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-select option:disabled{color:#999}
-select{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-.prev .empty{color:#333;font-weight:600}
-.note{font-size:14px;color:var(--soft);margin:8px 0 0}
-.panel{display:grid;gap:18px}
-.card{background:var(--card);border-radius:14px;padding:18px}
-.card h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
-.stat span{display:block;font-size:14px;color:var(--soft)}
-.stat strong{font:700 clamp(28px,4vw,36px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}
-.stat.wide{grid-column:1/-1}
-.stat.wide strong{font-size:22px;white-space:normal}
-label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
-.row{margin-bottom:14px}.row:last-child{margin-bottom:0}
-.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.sw button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
-.sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
-.sw input[type=color]{width:44px;height:44px;border:0;padding:0;background:none;cursor:pointer}
-input[type=range]{width:100%;height:44px;accent-color:#151515}
-:root[data-theme=dark] input[type=range]{accent-color:var(--y)}
-.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
-.chk input{width:20px;height:20px;accent-color:#151515}
-.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-.btn.pri{background:#151515;color:#fff;border-color:#151515}
-:root[data-theme=dark] .btn.pri{background:var(--y);color:#151515;border-color:var(--y)}
-.btn:focus-visible,.sw button:focus-visible,input:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
-.acts{display:flex;gap:10px;flex-wrap:wrap}
-.msg{font-size:14px;color:var(--soft);margin:10px 0 0;min-height:1.2em}
-.how{max-width:1240px;margin:0 auto;border-top:1px solid var(--line);padding-top:24px}
-.how h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
-.how ol{margin:0;padding-left:1.2em;max-width:70ch}
-.how li{margin-bottom:6px}
-.tlist{display:grid;gap:8px;margin-top:12px;max-height:380px;overflow:auto}
-.tlist .ln small{flex:none;width:74px;text-align:right;color:var(--soft);font-size:13px;line-height:1.2}
-.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px}
-.rgrid .chk{min-height:40px;font-size:15px}.rgrid .chk span{color:var(--soft)}
-.rgrid .chk:has(input:disabled){opacity:.45}
-.ph{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px}
-.prev.sq{aspect-ratio:1/1}
 [hidden]{display:none!important}
-.mini{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;width:min(40vw,240px);padding:6px;border:0;border-radius:14px;cursor:pointer;
- background-color:#cfcfcf;background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);background-size:16px 16px;background-position:0 0,8px 8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-.mini.dark{background-color:#262626;background-image:linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%),linear-gradient(45deg,#333 25%,transparent 25%,transparent 75%,#333 75%)}
-.mini canvas{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain}
-
-#fallback img{max-width:100%;background:#ccc;border-radius:8px;margin-top:10px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{background:var(--y);color:#151515}
+.top .wrap{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+h1{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.top p{margin:0;font-size:15px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start;padding-top:28px;padding-bottom:28px}
+.stage{position:sticky;top:20px;z-index:15}
+.prev{position:relative;border-radius:16px;overflow:hidden;height:min(calc(100vh - 110px),680px);background:#3b3f42}
+.prev.light{background:#d9d9d6}
+.prev canvas{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;display:block}
+#bgt{position:absolute;right:4px;bottom:4px;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+#bgt::before{content:"";width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:linear-gradient(90deg,#fff 50%,#151515 50%);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.panel{display:grid;gap:24px}
+.file{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--soft)}
+.file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link{border:0;background:none;color:var(--ink);font:600 15px Barlow,sans-serif;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0;cursor:pointer}
+h2,.lab{display:block;font:600 15px/1.3 Barlow,sans-serif;margin:0 0 8px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:none;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--inv)}
+input[type=text],input[type=number],select{width:100%;font:16px Barlow,sans-serif;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.two{display:grid;gap:8px}
+.sw{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sw button,.sw .cc{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;padding:0}
+.sw [aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:2px}
+.sw .cc{position:relative;overflow:hidden;background:conic-gradient(#f44,#fd2,#4d4,#2cf,#44f,#f4c,#f44)}
+.sw .cc input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sw .cc:focus-within{outline:3px solid #2b6cff;outline-offset:2px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.num{border:1.5px solid var(--ink);border-radius:12px;padding:2px 10px 4px}
+.num label{display:flex;align-items:center;gap:7px;font-size:14px;min-height:34px;cursor:pointer;white-space:nowrap}
+.num input[type=checkbox]{width:16px;height:16px;margin:0;flex:none;accent-color:var(--act)}
+.num input[type=text]{border:0;background:none;padding:0;min-height:36px;border-radius:4px;font:700 23px/1 "Barlow Condensed",sans-serif}
+.num:not(:has(:checked)){border-color:var(--line)}.num:not(:has(:checked)) input[type=text],.num:not(:has(:checked)) label{color:var(--soft)}
+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:54px;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 6px 4px 0}
+[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.more{display:grid;gap:24px;padding:6px 0 24px}
+.tlist{display:grid;gap:8px;max-height:320px;overflow:auto}
+.ln{display:flex;gap:10px;align-items:center}
+.ln input[type=checkbox],.chk input{width:20px;height:20px;flex:none;accent-color:var(--act)}
+.ln small{flex:none;width:74px;text-align:right;color:var(--soft);font-size:13px;line-height:1.2}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--act)}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.pri{width:100%;min-height:52px;border-radius:12px;border:0;background:var(--act);color:var(--on);font:600 17px Barlow,sans-serif;cursor:pointer}
+:is(button,input,select,summary):focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.dl{position:sticky;bottom:0;z-index:12;background:var(--bg);margin:0 -8px;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+.msg{font-size:14px;color:var(--soft);margin:6px 0 0}.msg:empty{display:none}
+#fallback img{max-width:100%;background:#777;border-radius:8px;margin-top:10px}
+.how ol{margin:0;padding:0 0 20px 1.2em;max-width:62ch}.how li{margin-bottom:6px}
+.foot{font-size:13px;color:var(--soft);padding-bottom:24px}.foot a{color:inherit}
+@media(max-width:860px){
+ .main{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:0;padding-bottom:0}
+ .stage{top:0;margin:0 calc(-1*max(4vw,16px))}
+ .prev{height:40vh;border-radius:0}.prev canvas{inset:3%;width:94%;height:94%}
+ .panel{gap:20px}
+}
 </style>
 </head>
 <body>
-<header class="band top"><div class="in">
-<h1>Ton sticker de sortie vélo pour Instagram</h1>
-<p>Dépose le fichier GPX ou FIT de ta sortie, choisis un titre : tu récupères la trace et tes chiffres sur fond transparent, à poser sur n'importe quelle photo dans ta story.</p>
+<header class="top"><div class="wrap">
+<h1>Trace Sticker Story</h1>
+<p>Ta sortie vélo en sticker pour ta story</p>
 </div></header>
 
-<main class="band main">
-<section class="stage" id="stage" aria-label="Aperçu">
- <div class="prev" id="prev"><canvas id="cv" aria-label="Aperçu du sticker"></canvas></div>
- <div class="tools">
-  <button class="btn sm" id="bgt">Fond sombre</button>
-  <button class="btn sm" id="mvBtn" aria-pressed="false">Déplacer les noms</button>
-  <button class="btn sm" id="mvReset">Positions auto</button>
- </div>
- <p class="note" id="mvHelp" hidden>Fais glisser un nom (encadré en pointillés) avec le doigt ou la souris, puis touche « Terminer ».</p>
+<main class="wrap main">
+<section class="stage" aria-label="Aperçu">
+ <div class="prev" id="prev"><canvas id="cv" aria-label="Aperçu du sticker"></canvas><button type="button" id="bgt" aria-label="Changer le fond de l'aperçu" title="Fond clair ou sombre"></button></div>
 </section>
 
 <div class="panel">
- <div class="drop" id="drop">
-  <div class="t"><b id="fname">Exemple chargé (trace fictive)</b><small>Glisse un fichier .gpx ou .fit ici, ou choisis-le.</small></div>
-  <input type="file" id="file" accept=".gpx,.fit,.gz,application/gpx+xml" hidden>
-  <button class="btn pri" id="pick">Choisir un fichier</button>
- </div>
+ <input type="file" id="file" accept=".gpx,.fit,.gz,application/gpx+xml" hidden>
+ <div class="file" id="fileRow" hidden><span id="fname"></span><button type="button" class="link" id="pick">Changer de sortie</button></div>
 
- <div class="card">
+ <div>
   <h2>Modèle</h2>
-  <div class="tpl" id="tpl">
-   <button type="button" data-t="simple" aria-pressed="false"><b>Simple</b><span>Trace, distance, temps, dénivelé</span></button>
-   <button type="button" data-t="ascension" aria-pressed="false"><b>Ascension</b><span>Pente, profil, vitesse moyenne</span></button>
-   <button type="button" data-t="ascension2" aria-pressed="false"><b>Ascension + col</b><span>La montée principale en évidence</span></button>
-   <button type="button" data-t="entrainement" aria-pressed="false"><b>Entraînement</b><span>Intensité, zones de puissance</span></button>
-   <button type="button" data-t="entrainement2" aria-pressed="false"><b>Entraînement + effort</b><span>Tes 20 min les plus fortes sur la trace</span></button>
+  <div class="pills" id="tpl">
+   <button type="button" data-t="simple">Simple</button>
+   <button type="button" data-t="ascension">Ascension</button>
+   <button type="button" data-t="ascension2">Ascension + col</button>
+   <button type="button" data-t="entrainement">Entraînement</button>
+   <button type="button" data-t="entrainement2">Entraînement + effort</button>
   </div>
-  <p class="note">Un modèle règle tout d'un coup, puis tu ajustes. Tes derniers réglages sont retenus pour la prochaine sortie.</p>
+ </div>
+ <div id="rowFtp" hidden><label class="lab" for="ftp">Ta FTP en watts, pour les zones de puissance</label><input type="number" id="ftp" min="50" max="600" step="1" inputmode="numeric" placeholder="ex. 250"></div>
+
+ <div>
+  <label class="lab" for="fTitle">Titre</label>
+  <div class="two"><input type="text" id="fTitle" placeholder="ex. Sortie du dimanche"><input type="text" id="fSub" aria-label="Sous-titre" placeholder="Sous-titre (facultatif)"></div>
  </div>
 
- <div class="card">
-  <h2>L'essentiel</h2>
-  <div class="fld"><label for="fTitle">Titre</label><div class="ln"><input type="checkbox" id="cTitle" checked aria-label="Afficher le titre"><input type="text" id="fTitle" value="Bruxelles – Ostende"></div></div>
-  <div class="fld"><label for="fSub">Sous-titre</label><div class="ln"><input type="checkbox" id="cSub" checked aria-label="Afficher le sous-titre"><input type="text" id="fSub"></div></div>
-  <div class="fld"><label for="fStart" id="lStart">Ville de départ</label><div class="ln"><input type="checkbox" id="cStart" checked aria-label="Afficher la ville de départ"><input type="text" id="fStart" placeholder="ex. Bruxelles"></div></div>
-  <div class="fld" id="rowEnd"><label for="fEnd">Ville d'arrivée</label><div class="ln"><input type="checkbox" id="cEnd" checked aria-label="Afficher la ville d'arrivée"><input type="text" id="fEnd" placeholder="ex. Ostende"></div></div>
-  <div class="row"><label>Couleur de la trace</label><div class="sw" id="sw"></div></div>
-  <div class="row"><label for="tc">Couleur du texte</label>
-   <select id="tc"><option value="auto">Comme la trace</option><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="#e3262f">Rouge Noël</option><option value="#1fa04f">Vert Noël</option><option value="#ffd21f">Jaune</option></select></div>
-  <div class="row"><label for="cm">Coloration de la trace</label>
-   <select id="cm"><option value="solid">Couleur unie</option><option value="slope">Pente (%)</option><option value="hill">Vallonnement (dénivelé par km)</option><option value="int">Intensité (puissance moyenne par 5 km)</option><option value="alt">Altitude</option><option value="spd">Vitesse</option></select></div>
+ <div><h2 id="lCol">Couleur</h2><div class="sw" id="sw"></div></div>
+
+ <div>
+  <h2>Chiffres</h2>
+  <div class="nums">
+   <div class="num"><label><input type="checkbox" id="cDist">Distance</label><input type="text" id="fDist" aria-label="Valeur de la distance"></div>
+   <div class="num"><label><input type="checkbox" id="cTime">Temps</label><input type="text" id="fTime" aria-label="Valeur du temps"></div>
+   <div class="num"><label><input type="checkbox" id="cEle">Dénivelé</label><input type="text" id="fEle" aria-label="Valeur du dénivelé"></div>
+   <div class="num" id="rowSpd" hidden><label><input type="checkbox" id="cSpd">Vitesse</label><input type="text" id="fSpd" aria-label="Valeur de la vitesse moyenne"></div>
+   <div class="num" id="rowPow" hidden><label><input type="checkbox" id="cPow">Puissance</label><input type="text" id="fPow" aria-label="Valeur de la puissance moyenne"></div>
+   <div class="num" id="rowHr" hidden><label><input type="checkbox" id="cHr">FC moy.</label><input type="text" id="fHr" aria-label="Valeur de la fréquence cardiaque moyenne"></div>
+  </div>
  </div>
 
- <details class="sec">
-  <summary><span>Chiffres</span><em id="sumNum"></em></summary>
-  <p class="note">Calculés depuis le fichier, modifiables. Décoche ce que tu ne veux pas afficher.</p>
-  <div class="fld"><label for="fDist">Distance</label><div class="ln"><input type="checkbox" id="cDist" checked aria-label="Afficher la distance"><input type="text" id="fDist"></div></div>
-  <div class="fld"><label for="fTime">Temps</label><div class="ln"><input type="checkbox" id="cTime" checked aria-label="Afficher le temps"><input type="text" id="fTime"></div>
-   <select id="tMode" aria-label="Type de temps" style="margin-top:8px"><option value="dev">Temps du compteur (chrono, pauses exclues)</option><option value="mov">Temps de roulage (sans les arrêts)</option><option value="tot">Temps total (avec les arrêts)</option></select></div>
-  <div class="fld"><label for="fEle">Dénivelé</label><div class="ln"><input type="checkbox" id="cEle" checked aria-label="Afficher le dénivelé"><input type="text" id="fEle"></div></div>
-  <div class="fld" id="rowPow" hidden><label for="fPow">Puissance moyenne</label><div class="ln"><input type="checkbox" id="cPow" checked aria-label="Afficher la puissance moyenne"><input type="text" id="fPow"></div>
-   <select id="pMode" aria-label="Calcul de la puissance moyenne" style="margin-top:8px"><option value="all">Zéros compris (roue libre et arrêts comptés)</option><option value="nz">En pédalant (secondes à 0 W exclues)</option></select></div>
-  <div class="fld" id="rowSpd" hidden><label for="fSpd">Vitesse moyenne</label><div class="ln"><input type="checkbox" id="cSpd" aria-label="Afficher la vitesse moyenne"><input type="text" id="fSpd"></div><p class="note" style="margin:4px 0 0">Distance divisée par le temps choisi ci-dessus.</p></div>
-  <div class="fld" id="rowHr" hidden><label for="fHr">FC moyenne</label><div class="ln"><input type="checkbox" id="cHr" aria-label="Afficher la FC moyenne"><input type="text" id="fHr"></div></div>
- </details>
-
- <details class="sec">
-  <summary><span>Profil et légende</span><em id="sumProf"></em></summary>
-  <div class="row" id="rowProf"><label class="chk"><input type="checkbox" id="cProf" checked> Profil de dénivelé sous la trace</label></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="pslope" checked> Profil coloré selon la pente</label></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="lg" checked> Légende des couleurs</label></div>
- </details>
-
- <details class="sec">
-  <summary><span>Villes de passage</span><em id="sumTown"></em></summary>
-  <p class="note">Cherche dans OpenStreetMap les villes traversées ou proches de la trace. Seul le rectangle de la zone est envoyé, pas ta trace. Le nom est modifiable.</p>
-  <div class="row"><label for="tKm">Distance maximale de la trace : <span id="tKmv">3</span> km</label><input type="range" id="tKm" min="1" max="20" step="1" value="3"></div>
-  <div class="acts" style="align-items:center"><button class="btn" id="tSearch">Chercher les villes</button><label class="chk" style="margin:0"><input type="checkbox" id="tVil"> Inclure les villages</label></div>
-  <div id="tList" class="tlist"></div>
- </details>
-
- <details class="sec" id="clCard" hidden>
-  <summary><span>Montées</span><em id="sumCl"></em></summary>
-  <p class="note">Détectées à partir de l'altitude : au moins 25 m de dénivelé et 3 % de moyenne. Coche celles à afficher (triangle au sommet). L'étiquette est modifiable, par exemple « Vieux Quaremont ».</p>
-  <div id="clList" class="tlist"></div>
- </details>
-
- <details class="sec" id="pwCard" hidden>
-  <summary><span>Puissance</span><em id="sumPw"></em></summary>
-  <div class="row"><label class="chk"><input type="checkbox" id="pwOn"> Afficher la puissance sur le sticker (meilleurs efforts, temps par zone)</label>
-   <p class="note" style="margin:0">La puissance moyenne se règle à part, dans « Chiffres ».</p></div>
-  <div id="pwOpts" hidden>
-  <div class="row"><label for="ftp">Ta FTP en watts (pour les zones)</label><input type="number" id="ftp" min="50" max="600" step="1" inputmode="numeric" placeholder="ex. 250"></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="zbar" checked> Barre « temps par zone »</label><p class="note" id="zNote" style="margin:0">Saisis ta FTP pour afficher la barre.</p></div>
-  <label style="margin-top:6px">Meilleurs efforts à surligner sur la trace</label>
-  <div id="efList" class="tlist" style="margin-top:4px"></div>
+ <details>
+  <summary>Plus d'options</summary>
+  <div class="more">
+   <div>
+    <h2>Villes</h2>
+    <div class="two"><input type="text" id="fStart" aria-label="Ville de départ" placeholder="Départ"><input type="text" id="fEnd" aria-label="Ville d'arrivée" placeholder="Arrivée">
+    <div><button type="button" class="btn" id="tSearch">Chercher les villes traversées</button></div>
+    <div id="tList" class="tlist"></div></div>
+    <p class="msg">Dans l'aperçu, fais glisser un nom pour le déplacer.</p>
+   </div>
+   <div id="clCard" hidden><h2>Montées</h2><div id="clList" class="tlist"></div></div>
+   <div id="pwCard" hidden><h2>Meilleurs efforts</h2><div id="efList" class="tlist"></div></div>
+   <div>
+    <label class="lab" for="cm">Trace colorée selon</label>
+    <select id="cm"><option value="solid">Rien, couleur unie</option><option value="slope">La pente</option><option value="int">La puissance</option><option value="alt">L'altitude</option></select>
+    <label class="chk" id="rowProf"><input type="checkbox" id="cProf">Profil d'altitude</label>
+   </div>
+   <div><label class="lab" for="tc">Couleur du texte</label><select id="tc"><option value="#ffffff">Blanc</option><option value="#151515">Noir</option><option value="auto">Comme la trace</option></select></div>
+   <div><label class="lab" for="fx">Relief sur la photo</label><select id="fx"><option value="shadow">Ombre portée</option><option value="outline">Contour</option></select></div>
+   <div><label class="lab" for="ft">Police</label><select id="ft"></select></div>
+   <div><label class="lab" for="w">Épaisseur de la trace</label><input type="range" id="w" min="4" max="24" step="1"></div>
   </div>
- </details>
-
- <details class="sec">
-  <summary><span>Typographie et trait</span><em id="sumTy"></em></summary>
-  <div class="row"><label for="ft">Police du titre et des chiffres</label><select id="ft"></select></div>
-  <div class="row"><label for="w">Épaisseur du trait : <span id="wv"></span></label><input type="range" id="w" min="3" max="30" step="1" value="12"></div>
-  <div class="row"><label for="sm">Lissage : <span id="smv"></span></label><input type="range" id="sm" min="0" max="6" step="0.5" value="1"></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="mk" checked> Points de départ et d'arrivée</label></div>
-  <div class="row"><label for="fxR">Lisibilité de la trace sur la photo</label><select id="fxR"><option value="outline">Contour</option><option value="shadow">Ombre portée</option><option value="none">Aucune</option></select></div>
-  <div class="row"><label for="fxT">Lisibilité du texte sur la photo</label><select id="fxT"><option value="outline">Contour</option><option value="shadow">Ombre portée</option><option value="none">Aucune</option></select></div>
- </details>
-
- <details class="sec" id="recCard" hidden>
-  <summary><span>Image des records de puissance</span><em>2ᵉ image</em></summary>
-  <p class="note">Meilleure puissance moyenne de la sortie sur chaque durée. Coche celles à afficher.</p>
-  <div id="recList" class="rgrid"></div>
-  <div id="recWrap" hidden><div class="prev sq" id="prev2"><canvas id="cv2" aria-label="Aperçu des records de puissance"></canvas></div></div>
-  <div class="acts" style="margin-top:12px"><button class="btn pri" id="dRec" hidden>Télécharger les records (PNG)</button></div>
  </details>
 
  <div class="dl">
-  <div class="acts">
-   <button class="btn pri big" id="dPng">Télécharger le sticker<span class="hm"> (PNG)</span></button>
-   <button class="btn" id="dSvg">Trace seule<span class="hm"> (SVG, Canva)</span></button>
-  </div>
-  <p class="msg" id="msg"></p>
+  <button type="button" class="pri" id="go">Choisir ma sortie (.fit ou .gpx)</button>
+  <p class="msg" id="msg" role="status"></p>
   <div id="fallback"></div>
  </div>
 </div>
 </main>
 
-<section class="band" style="padding-top:0">
- <div class="how">
-  <h2>Dans Instagram</h2>
+<footer class="wrap">
+ <details class="how">
+  <summary>Comment l'ajouter à ma story</summary>
   <ol>
-   <li>Touche <b>Sticker PNG</b> : sur iPhone, le menu de partage s'ouvre, choisis <b>Enregistrer l'image</b>.</li>
+   <li>Touche <b>Télécharger le sticker</b>, puis <b>Enregistrer l'image</b>.</li>
    <li>Ouvre ta story avec la photo de ta sortie.</li>
-   <li>Touche l'icône <b>Sticker</b>, puis le sticker <b>Photo</b> (vignette de ta galerie) et choisis le PNG. Autre méthode : dans Photos, <b>Copier</b> le PNG, puis colle-le dans la story.</li>
-   <li>Pince pour le redimensionner et place-le où tu veux.</li>
+   <li>Touche l'icône <b>Sticker</b>, puis <b>Photo</b>, et choisis ton sticker.</li>
   </ol>
-  <p class="note">Pour Canva, le bouton « Trace seule en SVG » donne uniquement le tracé, recolorable dans Canva.</p>
- </div>
- <p class="note" style="max-width:1240px;margin:24px auto 0">© 2026 Trace Sticker Story · trace-sticker-story.eu · Instagram <a href="https://www.instagram.com/trace.sticker.story/">@trace.sticker.story</a>. Tous droits réservés.</p>
-</section>
-
-<div id="mini" hidden></div>
+ </details>
+ <p class="foot">© 2026 Trace Sticker Story. Tous droits réservés. <a href="https://www.instagram.com/trace.sticker.story/">@trace.sticker.story</a></p>
+</footer>
 <script>
 {
 const $=id=>document.getElementById(id);
-const COLORS=[['Blanc','#ffffff'],['Jaune','#ffd21f'],['Orange','#ff6a1a'],['Rose fluo','#ff3d8b'],['Cyan','#2ee6ff'],['Vert fluo','#b8ff2e'],['Noir','#151515'],['Rouge Noël','#e3262f'],['Vert Noël','#1fa04f']];
-const XR='#e3262f',XG='#1fa04f';
+const COLORS=[['Jaune','#ffd21f'],['Blanc','#ffffff'],['Noir','#151515']];
 // Compte Instagram de l'app : laisser vide pour ne pas afficher de mention « fait avec @… » en bas du sticker.
 const BRAND={handle:''};
-const st={cm:'solid',climbs:[],off:{},hit:[],move:false,sess:null,segs:[],color:'#ffffff',w:12,sm:1,mk:true,fxT:'outline',fxR:'outline',tc:'auto',name:'trace'};
+const SM=1; // lissage de la trace, en px
+const st={cm:'solid',climbs:[],off:{},hit:[],sess:null,segs:[],color:'#ffd21f',w:11,tc:'#ffffff',zones:false,fx:'shadow',tpl:'simple',loaded:false,name:'trace'};
 
 // ---------- palette ----------
-$('sw').innerHTML=COLORS.map(([n,c])=>`<button type="button" title="${n}" aria-label="${n}" data-c="${c}" style="background:${c==='xmas'?`repeating-linear-gradient(45deg,${XR} 0 8px,${XG} 8px 16px)`:c}" aria-pressed="${c===st.color}"${c==='xmas'?' class="xm"':''}></button>`).join('')+`<input type="color" id="cc" value="#ffffff" aria-label="Couleur personnalisée">`;
+$('sw').innerHTML=COLORS.map(([n,c])=>`<button type="button" title="${n}" aria-label="${n}" data-c="${c}" style="background:${c}"></button>`).join('')+`<label class="cc" title="Autre couleur"><input type="color" id="cc" value="#ffd21f" aria-label="Autre couleur"></label>`;
 $('sw').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)setColor(b.dataset.c)});
 $('cc').addEventListener('input',e=>setColor(e.target.value));
-function setColor(c){st.color=c;for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===c);render()}
+function setColor(c){st.color=c;colorUI();render()}
+function colorUI(){let k=false;for(const b of $('sw').querySelectorAll('button')){const on=b.dataset.c===st.color;k=k||on;b.setAttribute('aria-pressed',on)}$('sw').querySelector('.cc').setAttribute('aria-pressed',!k)}
 
 // ---------- GPX ----------
 const R=6371e3,rad=d=>d*Math.PI/180;
@@ -302,9 +207,8 @@ function parse(txt){
  return {segs,name:nm?nm.textContent.trim():'',pwr:segs.flat().filter(p=>p.pw!=null&&p.t!=null).map(p=>[p.t,p.pw])};
 }
 const fmtT=sec=>{const m=Math.round(sec/60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`};
-function setTime(){if(st.times){const m=$('tMode').value,sec=m==='tot'?st.times.tot:m==='dev'&&st.times.dev?st.times.dev:st.times.mov;$('fTime').value=fmtT(sec);
- if(st.dist>0&&sec>0)$('fSpd').value=(st.dist/1000/(sec/3600)).toLocaleString('fr-FR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km/h'}}
-$('tMode').onchange=()=>{setTime();render()};
+function setTime(){const sec=st.times.dev||st.times.mov;$('fTime').value=fmtT(sec);
+ $('fSpd').value=st.dist>0&&sec>0?(st.dist/1000/(sec/3600)).toLocaleString('fr-FR',{maximumFractionDigits:1,minimumFractionDigits:1})+' km/h':''}
 function stats(segs,name){
  let d=0,up=0,t0=null,t1=null;
  for(const s of segs){
@@ -324,10 +228,8 @@ function stats(segs,name){
   // vitesse mesurée sur ~10 points autour, pour ne pas compter le « bruit » GPS à l'arrêt
   const lo=s[Math.max(0,i-5)],hi=s[Math.min(s.length-1,i+5)],tw=(hi.t-lo.t)/1000;
   const v=tw>0?hav(lo,hi)/tw:hav(a,b)/dt;if(v>=0.83)mov+=dt}
- st.times=t0!=null&&t1>t0?{tot:(t1-t0)/1000,mov,dev:S_.timer>0?S_.timer:null}:null;
+ st.times=t0!=null&&t1>t0?{mov,dev:S_.timer>0?S_.timer:null}:null;
  $('rowSpd').hidden=!st.times;if(!st.times)$('fSpd').value='';
- const od=$('tMode').querySelector('option[value=dev]');od.hidden=!(st.times&&st.times.dev);od.disabled=od.hidden;
- if(od.hidden&&$('tMode').value==='dev')$('tMode').value='mov';else if(!od.hidden)$('tMode').value='dev';
  if(st.times){setTime();
   $('fSub').value=new Date(t0).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
  else{$('fTime').value='';$('fSub').value=''}
@@ -335,9 +237,9 @@ function stats(segs,name){
  {const h=segs.flat().map(p=>p.hr).filter(v=>v!=null),hr=S_.hr>0?S_.hr:(h.length?h.reduce((a,b)=>a+b,0)/h.length:null);
   $('rowHr').hidden=!hr;if(hr)$('fHr').value=Math.round(hr)+' bpm'}
  $('fEle').value=segs.some(s=>s.some(p=>p.ele!=null))||S_.asc>0?Math.round(up).toLocaleString('fr-FR')+' m':'';
- if(name)$('fTitle').value=name;
+ $('fTitle').value=name||'';
  const f0=segs[0][0],lseg=segs[segs.length-1],l0=lseg[lseg.length-1],loop=hav(f0,l0)<1000;
- $('rowEnd').hidden=loop;$('lStart').textContent=loop?'Ville de départ et d’arrivée (boucle)':'Ville de départ';
+ $('fEnd').hidden=loop;$('fStart').placeholder=loop?'Départ et arrivée':'Départ';
  // profil de dénivelé (distance cumulée en km, altitude lissée)
  const prof=[];let cd=0;
  for(const s of segs)for(let i=0;i<s.length;i++){if(i)cd+=hav(s[i-1],s[i]);if(s[i].ele!=null)prof.push([cd/1000,s[i].ele])}
@@ -346,23 +248,22 @@ function stats(segs,name){
  analyse(segs);
  // puissance
  const ps=powerSeries(st.pwr||[]);st.ps=ps;
- $('rowPow').hidden=!ps;setPow();
- st.rec=ps?DURS.map(([d,l])=>{const prev=(st.rec||[]).find(r=>r.d===d);return {d,l,w:best(ps.s,d),on:prev?prev.on:DEF.has(d)}}):null;
- recUI();efforts();
+ $('rowPow').hidden=!ps;if(ps)$('fPow').value=Math.round(ps.avg).toLocaleString('fr-FR')+' W';
+ efforts();tplUI();
 }
 const EFD=[[60,'1 min'],[300,'5 min'],[1200,'20 min']];
-// pour chaque durée : les 2 meilleurs efforts qui ne se chevauchent pas
+// pour chaque durée : le meilleur effort de la sortie
 function efforts(){
  const ps=st.ps;st.eff=[];
  $('pwCard').hidden=!ps;if(!ps){$('efList').innerHTML='';return}
  const S=ps.s,P=new Float64Array(S.length+1);for(let i=0;i<S.length;i++)P[i+1]=P[i]+S[i];
  for(const [d,l] of EFD){if(S.length<d*1.5)continue;
   const n=S.length-d+1,idx=Array.from({length:n},(_,i)=>i).sort((a,b)=>(P[b+d]-P[b])-(P[a+d]-P[a]));const got=[];
-  for(const i of idx){if(got.length===3)break;if(got.every(j=>Math.abs(i-j)>=d))got.push(i)}
+  for(const i of idx){if(got.length)break;got.push(i)}
   let r=0;got.forEach(i=>{const w=(P[i+d]-P[i])/d,ts=ps.t0+i*1000,te=ts+d*1000;
    const pts=st.F.filter(p=>p.t!=null&&p.t>=ts&&p.t<=te);if(pts.length<2)return; // effort sans position GPS : ignoré
-   const km=pts[0].cd/1000,near=st.eff.some(o=>o.on&&Math.abs(o.km-km)<5);
-   st.eff.push({d,w,ts,te,pts,a:pts[Math.floor(pts.length/2)],km,label:`${l} · ${Math.round(w)} W`,key:'e'+d+'_'+r,on:st._effs?r===0&&st._effs.includes(d):r===0&&!near});r++})}
+   const km=pts[0].cd/1000;
+   st.eff.push({d,w,ts,te,pts,a:pts[Math.floor(pts.length/2)],km,label:`${l} · ${Math.round(w)} W`,key:'e'+d+'_'+r,on:r===0&&(st._effs||[]).includes(d)});r++})}
  $('efList').innerHTML=st.eff.length?st.eff.map((e,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${e.on?'checked':''} aria-label="Surligner cet effort"><input type="text" data-i="${i}" value="${esc(e.label)}" aria-label="Étiquette de l'effort"><small>au km ${Math.round(e.km)}</small></div>`).join(''):'Sortie trop courte pour calculer les efforts.';
 }
 $('efList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='checkbox'){st.eff[+i].on=e.target.checked;render()}});
@@ -370,9 +271,9 @@ $('efList').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null&&
 // temps passé dans chaque zone (secondes enregistrées seulement)
 function zoneTimes(){const f=+$('ftp').value,ps=st.ps;if(!(f>0)||!ps)return null;const z=ZC.map(()=>0);let t=0;
  for(let i=0;i<ps.s.length;i++)if(ps.m[i]){const r=ps.s[i]/f;z[ZC.findIndex(c=>r>=c[0]&&r<c[1])]++;t++}return t?z.map(v=>v/t):null}
-function drawZones(ctx,x,y,w,ink,TC,pal){
+function drawZones(ctx,x,y,w,ink,TC){
  const zt=zoneTimes();if(!zt)return;
- ctx.font=`600 30px ${BF}`;ls(ctx,'3px');ink(pal(1));ctx.fillText(`TEMPS PAR ZONE · FTP ${Math.round(+$('ftp').value)} W`,x+w/2,y+28);ls(ctx,'0px');
+ ctx.font=`600 30px ${BF}`;ls(ctx,'3px');ink(TC);ctx.fillText(`TEMPS PAR ZONE · FTP ${Math.round(+$('ftp').value)} W`,x+w/2,y+28);ls(ctx,'0px');
  let cx=x;const by=y+46,bh=36;
  ctx.save();ctx.shadowColor='transparent';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,by,w,bh,10);else ctx.rect(x,by,w,bh);ctx.clip();
  zt.forEach((v,i)=>{ctx.fillStyle=ZC[i][2];ctx.fillRect(cx,by,w*v+0.5,bh);cx+=w*v});ctx.restore();
@@ -382,8 +283,6 @@ function drawZones(ctx,x,y,w,ink,TC,pal){
 // ---------- analyse : pente, altitude, puissance, vitesse, montées ----------
 // pente : plat neutre, montées du jaune au bordeaux, descentes en bleus
 const SLC=[[-1/0,-6,'#1f6fd6','< −6 %'],[-6,-1,'#7cc8ff','descente'],[-1,1,'#e6e6e6','plat'],[1,3,'#ffe066','1–3 %'],[3,6,'#ffb020','3–6 %'],[6,9,'#ff6a1f','6–9 %'],[9,12,'#e3262f','9–12 %'],[12,1/0,'#9b1060','> 12 %']];
-// vallonnement : dénivelé positif par km, sur une fenêtre glissante
-const VC=[[0,4,'#3ddc84','< 4 m/km'],[4,8,'#ffe066','4–8'],[8,12,'#ffb020','8–12'],[12,16,'#ff6a1f','12–16'],[16,1/0,'#e3262f','> 16 m/km']];
 const ZC=[[0,.55,'#9aa0a6','Z1'],[.55,.75,'#3b82f6','Z2'],[.75,.9,'#22c55e','Z3'],[.9,1.05,'#facc15','Z4'],[1.05,1.2,'#f97316','Z5'],[1.2,1.5,'#ef4444','Z6'],[1.5,1/0,'#a855f7','Z7']];
 const GST=[[61,220,132],[255,210,31],[255,59,48]];
 function grad(t){t=Math.max(0,Math.min(1,t));t=Math.round(t*15)/15;const u=t*2,i=Math.min(1,Math.floor(u)),f=u-i,a=GST[i],b=GST[i+1];return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')})`}
@@ -407,34 +306,20 @@ function analyse(segs){
   if(st.R){const R=st.R;p._a=R.E[Math.min(R.E.length-1,Math.round(p.cd/R.step))];p._s=R.G.length?R.G[Math.min(R.G.length-1,Math.floor(p.cd/100))]:0}
 
  }
- // moyennes glissantes sur une distance : ~1 km pour 250 km (lisible à l'échelle du sticker), plus court pour les efforts
- const win=(half,get,set)=>{let a=0,b=0,t=0,c=0;for(let i=0;i<F.length;i++){const x=F[i].cd;
-   while(b<F.length&&F[b].cd<=x+half){const v=get(F[b]);if(v!=null){t+=v;c++}b++}
-   while(F[a].cd<x-half){const v=get(F[a]);if(v!=null){t-=v;c--}a++}
-   set(F[i],c?t/c:null)}};
- const Wp=Math.max(200,cd/250)/2,We=Math.max(150,cd/700)/2;
- win(Wp,p=>p.pw,(p,v)=>p._p=v);win(We,p=>p.pw,(p,v)=>p._e=v);
- {let a=0,b=0;for(let i=0;i<F.length;i++){const x=F[i].cd;while(b<F.length-1&&F[b].cd<x+Wp)b++;while(a<i&&F[a].cd<x-Wp)a++;
-  const lo=F[a],hi=F[b];F[i]._v=lo.t!=null&&hi.t!=null&&hi.t>lo.t?(hi.cd-lo.cd)/((hi.t-lo.t)/1000)*3.6:null}}
- // vallonnement : D+ par km sur une fenêtre de max(3 km, longueur/25), ~10 km pour 250 km
- if(st.R){const E=st.R.E,up=new Float64Array(E.length);for(let k=1;k<E.length;k++)up[k]=up[k-1]+Math.max(0,E[k]-E[k-1]);
-  const hw=Math.max(3000,cd/25)/2,stp=st.R.step;
-  for(const p of F){const k0=Math.max(0,Math.round((p.cd-hw)/stp)),k1=Math.min(E.length-1,Math.round((p.cd+hw)/stp));p._h=k1>k0?(up[k1]-up[k0])/((k1-k0)*stp/1000):0}}
- st.rng={alt:[pct(F.map(p=>p._a),0),pct(F.map(p=>p._a),1)],pw:[pct(F.map(p=>p._p),.05),pct(F.map(p=>p._p),.95)],spd:[pct(F.map(p=>p._v),.05),pct(F.map(p=>p._v),.95)],
-  eff:[pct(F.map(p=>p._e),.8),pct(F.map(p=>p._e),.99)]};
+ st.rng={alt:[pct(F.map(p=>p._a),0),pct(F.map(p=>p._a),1)]};
  // intensité : moyenne de puissance par tranche de 5 km (la dernière tranche, si courte, rejoint la précédente)
  const nb=Math.max(1,Math.round(cd/5000)),cs=cd/nb,acc=Array.from({length:nb},()=>[0,0]);
  for(const p of F)if(p.pw!=null){const k=Math.min(nb-1,Math.floor(p.cd/cs));acc[k][0]+=p.pw;acc[k][1]++}
  const avg=acc.map(a=>a[1]?a[0]/a[1]:null);for(const p of F)p._i=avg[Math.min(nb-1,Math.floor(p.cd/cs))];
- const av=avg.filter(v=>v!=null);st.rng.int=av.length?[Math.min(...av),Math.max(...av)]:[null,null];st.chunkKm=cs/1000;
- const ok={solid:1,slope:!!st.R,hill:!!st.R,int:st.rng.int[0]!=null,alt:!!st.R,spd:st.rng.spd[0]!=null};
- for(const o of $('cm').options)o.disabled=!ok[o.value];
+ const av=avg.filter(v=>v!=null);st.rng.int=av.length?[Math.min(...av),Math.max(...av)]:[null,null];
+ const ok={solid:1,slope:!!st.R,int:st.rng.int[0]!=null,alt:!!st.R};
+ for(const o of $('cm').options)o.disabled=o.hidden=!ok[o.value];
  if(st._cmSaved&&ok[st._cmSaved])$('cm').value=st._cmSaved;
  if(!ok[$('cm').value])$('cm').value='solid';st.cm=$('cm').value;
  // montées
  st.climbs=st.R?findClimbs(st.R.E,st.R.step).map((c,i)=>{const pk=F.reduce((b,p)=>Math.abs(p.cd-c.e)<Math.abs(b.cd-c.e)?p:b,F[0]);
   return {...c,label:`${(c.len/1000).toFixed(1).replace('.',',')} km à ${c.grade.toFixed(1).replace('.',',')} %`,lat:pk.lat,lon:pk.lon,key:'c'+i,on:false}}):[];
- [...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,st._climbs??4).forEach(c=>c.on=true);
+ [...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,st._climbs||0).forEach(c=>c.on=true);
  clUI();
 }
 function findClimbs(E,step){
@@ -453,8 +338,8 @@ function findClimbs(E,step){
  return out;
 }
 function clUI(){
- $('clCard').hidden=!st.R;
- $('clList').innerHTML=st.climbs.length?st.climbs.map((c,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${c.on?'checked':''} aria-label="Afficher la montée ${i+1}"><input type="text" data-i="${i}" value="${esc(c.label)}" aria-label="Étiquette de la montée"><small>+${Math.round(c.gain)} m<br>max ${Math.round(c.max)} %</small></div>`).join(''):'Aucune montée de plus de 25 m détectée.';
+ $('clCard').hidden=!st.climbs.length;
+ $('clList').innerHTML=st.climbs.map((c,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${c.on?'checked':''} aria-label="Afficher la montée ${i+1}"><input type="text" data-i="${i}" value="${esc(c.label)}" aria-label="Étiquette de la montée"><small>+${Math.round(c.gain)} m</small></div>`).join('');
 }
 $('clList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='checkbox'){st.climbs[+i].on=e.target.checked;render()}});
 $('clList').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='text'){st.climbs[+i].label=e.target.value;render()}});
@@ -462,74 +347,37 @@ function colOf(p){const m=st.cm,r=st.rng;
  if(m==='slope')return slopeCol(p._s??0);
  if(m==='alt')return grad((p._a-r.alt[0])/((r.alt[1]-r.alt[0])||1));
  if(m==='int')return p._i==null?'#9aa0a6':grad((p._i-r.int[0])/((r.int[1]-r.int[0])||1));
- if(m==='spd')return p._v==null?'#9aa0a6':grad((p._v-r.spd[0])/((r.spd[1]-r.spd[0])||1));
- if(m==='hill')return grad((p._h??0)/20); // dégradé continu : pas de clignotement aux seuils
 }
-function drawColored(ctx,pj,TC){
+function drawColored(ctx,pj){
  const tot=st.F.length,stp=Math.max(1,Math.floor(tot/6000)),SEG=st.segs.map(s=>{const a=s.filter((_,i)=>i%stp===0||i===s.length-1);return a.map(p=>({q:pj(merc(p)),c:colOf(p)}))});
  const all=()=>{ctx.beginPath();for(const s of SEG)s.forEach((o,i)=>i?ctx.lineTo(o.q[0],o.q[1]):ctx.moveTo(o.q[0],o.q[1]))};
- if(st.fxR==='outline'){ctx.save();noSH(ctx);ctx.strokeStyle='#141414';ctx.lineWidth=st.w+Math.max(6,st.w*0.5);all();ctx.stroke();ctx.restore()}
- else if(st.fxR==='shadow'){ctx.save();ctx.strokeStyle='rgba(0,0,0,.35)';all();ctx.stroke();ctx.restore()}
+ ctx.save();if(st.fx==='outline'){ctx.strokeStyle='#141414';ctx.lineWidth=st.w+Math.max(6,st.w*0.5)}else ctx.strokeStyle='rgba(0,0,0,.35)';all();ctx.stroke();ctx.restore();
  ctx.save();ctx.shadowColor='transparent';
  for(const s of SEG){let i=0;while(i<s.length-1){const c=s[i+1].c;ctx.beginPath();ctx.moveTo(s[i].q[0],s[i].q[1]);let j=i+1;while(j<s.length&&s[j].c===c){ctx.lineTo(s[j].q[0],s[j].q[1]);j++}ctx.strokeStyle=c;ctx.stroke();i=j-1}}
  ctx.restore();
 }
-// rangées de légende : [type, données]
-function legendRows(prof){
- if(!$('lg').checked)return [];const R=[],m=st.cm,f=+$('ftp').value;
- if(prof&&$('pslope').checked&&st.R){const L=SLC.map(c=>[c[2],c[3]]);R.push(['chips',L.slice(0,4)],['chips',L.slice(4)])}
- if(m==='slope'&&!(prof&&$('pslope').checked)){const L=SLC.map(c=>[c[2],c[3]]);R.push(['chips',L.slice(0,4)],['chips',L.slice(4)])}
- if(m==='alt')R.push(['grad','Altitude',Math.round(st.rng.alt[0])+' m',Math.round(st.rng.alt[1])+' m']);
- if(m==='int')R.push(['grad','Puissance moy. / 5 km',Math.round(st.rng.int[0])+' W',Math.round(st.rng.int[1])+' W']);
- if(m==='hill')R.push(['grad','Vallonnement','0','20 m/km']);
- if(m==='spd')R.push(['grad','Vitesse',Math.round(st.rng.spd[0])+' km/h',Math.round(st.rng.spd[1])+' km/h']);
- return R;
-}
-function drawLegend(ctx,rows,x,y,w,ink,TC){
- rows.forEach((r,ri)=>{const cy=y+ri*58+34;ctx.textAlign='left';
-  if(r[0]==='chips'){let fs=28;const items=r[1];let tw;
-   do{ctx.font=`600 ${fs}px ${BF}`;tw=items.reduce((a,[,l])=>a+36+ctx.measureText(l).width+26,-26);fs-=2}while(tw>w&&fs>22);
-   let cx=x+(w-tw)/2;for(const [c,l] of items){ctx.save();ctx.shadowColor='transparent';ctx.fillStyle=c;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(cx,cy-20,28,22,6);else ctx.rect(cx,cy-20,28,22);ctx.fill();ctx.restore();
-    ink(TC);ctx.fillText(l,cx+36,cy);cx+=36+ctx.measureText(l).width+26}}
-  else{ctx.font=`600 28px ${BF}`;const [,t,a,b]=r,bw=Math.min(380,w*0.42),wt=ctx.measureText(t+'  ').width,wa=ctx.measureText(a+' ').width,wb=ctx.measureText(' '+b).width,tw=wt+wa+bw+wb;
-   let cx=x+(w-tw)/2;ink(TC);ctx.fillText(t,cx,cy);cx+=wt;ctx.fillText(a,cx,cy);cx+=wa;
-   ctx.save();ctx.shadowColor='transparent';const g=ctx.createLinearGradient(cx,0,cx+bw,0);GST.forEach((c,i)=>g.addColorStop(i/2,`rgb(${c})`));ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(cx,cy-20,bw,20,10);else ctx.rect(cx,cy-20,bw,20);ctx.fill();ctx.restore();
-   cx+=bw;ink(TC);ctx.fillText(' '+b,cx,cy)}
-  ctx.textAlign='center'});
-}
 // ---------- puissance ----------
-const DURS=[[3,'3 s'],[5,'5 s'],[10,'10 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min'],[600,'10 min'],[1200,'20 min'],[1800,'30 min'],[3600,'1 h'],[7200,'2 h']];
-const DEF=new Set([3,5,30,60,120,300,600,1800,3600]);
-// série à 1 point par seconde ; trou > 60 s = pause (compté à 0 W pour les records, exclu de la moyenne)
+// série à 1 point par seconde ; trou > 60 s = pause (compté à 0 W pour les efforts, exclu de la moyenne)
 function powerSeries(pw){
  pw=pw.filter(p=>isFinite(p[0])&&isFinite(p[1])).sort((a,b)=>a[0]-b[0]);
  if(pw.length<10)return null;
- const s=[],m=[];let sum=0,n=0,snz=0,nnz=0;
+ const s=[],m=[];let sum=0,n=0;
  for(let i=0;i<pw.length;i++){
   const w=pw[i][1],dt=i+1<pw.length?Math.round((pw[i+1][0]-pw[i][0])/1000):1;if(dt<=0)continue;
-  if(dt<=60){for(let k=0;k<dt;k++){s.push(w);m.push(1)}sum+=w*dt;n+=dt;if(w>0){snz+=w*dt;nnz+=dt}}
-  else{s.push(w);m.push(1);sum+=w;n++;if(w>0){snz+=w;nnz++}for(let k=1;k<Math.min(dt,21600);k++){s.push(0);m.push(0)}}
+  if(dt<=60){for(let k=0;k<dt;k++){s.push(w);m.push(1)}sum+=w*dt;n+=dt}
+  else{s.push(w);m.push(1);sum+=w;n++;for(let k=1;k<Math.min(dt,21600);k++){s.push(0);m.push(0)}}
  }
- return n?{s,m,t0:pw[0][0],avg:sum/n,avgNZ:nnz?snz/nnz:0}:null;
+ return n?{s,m,t0:pw[0][0],avg:sum/n}:null;
 }
-function best(s,d){if(s.length<d)return null;let acc=0,m=0;for(let i=0;i<s.length;i++){acc+=s[i];if(i>=d)acc-=s[i-d];if(i>=d-1&&acc>m)m=acc}return m/d}
-function recUI(){
- const show=!!(st.rec&&st.rec.some(r=>r.w!=null));
- $('recCard').hidden=!show;$('recWrap').hidden=!show;$('dRec').hidden=!show;
- if(!show){$('recList').innerHTML='';return}
- $('recList').innerHTML=st.rec.map((r,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" ${r.on&&r.w!=null?'checked':''} ${r.w==null?'disabled':''}> ${r.l} <span>${r.w==null?'—':Math.round(r.w)+' W'}</span></label>`).join('');
-}
-$('recList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){st.rec[+i].on=e.target.checked;render()}});
 // ---------- villes (OpenStreetMap / Overpass) ----------
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function searchTowns(){
  if(!st.segs.length)return;
  const all=st.segs.flat();let s1=90,n1=-90,w1=180,e1=-180;
  for(const p of all){s1=Math.min(s1,p.lat);n1=Math.max(n1,p.lat);w1=Math.min(w1,p.lon);e1=Math.max(e1,p.lon)}
- const km=+$('tKm').value,ml=km/110.6+.005,mo=km/(111.3*Math.cos(rad((s1+n1)/2)))+.005;
+ const km=3,ml=km/110.6+.005,mo=km/(111.3*Math.cos(rad((s1+n1)/2)))+.005;
  s1-=ml;n1+=ml;w1-=mo;e1+=mo;
- const types=$('tVil').checked?'city|town|village':'city|town';
- const q=`[out:json][timeout:25];node["place"~"^(${types})$"]["name"](${s1.toFixed(4)},${w1.toFixed(4)},${n1.toFixed(4)},${e1.toFixed(4)});out;`;
+ const q=`[out:json][timeout:25];node["place"~"^(city|town)$"]["name"](${s1.toFixed(4)},${w1.toFixed(4)},${n1.toFixed(4)},${e1.toFixed(4)});out;`;
  $('tList').textContent='Recherche en cours…';$('tSearch').disabled=true;
  let js=null;
  for(const ep of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
@@ -545,17 +393,13 @@ async function searchTowns(){
   const d=Math.sqrt(bd);if(d>km)continue;
   found.push({label:el.tags['name:fr']||el.tags.name,lat:el.lat,lon:el.lon,d,near:tp[bi],ord:bi,place:el.tags.place,pop:+el.tags.population||0});
  }
- found.sort((a,b)=>a.ord-b.ord);st.rawKm=km;st.raw=found;
+ found.sort((a,b)=>a.ord-b.ord);
  const big=found.filter(t=>t.place==='city').sort((a,b)=>b.pop-a.pop).slice(0,5);
  for(const t of found)t.on=big.includes(t);
  st.towns=found;townsUI();render();
 }
-// changer la distance : on refiltre sans nouvelle recherche si on réduit, sinon on relance
-$('tKm').addEventListener('input',e=>{$('tKmv').textContent=e.target.value});
-$('tKm').addEventListener('change',e=>{const km=+e.target.value;if(!st.raw)return;
- if(km<=st.rawKm){st.towns=st.raw.filter(t=>t.d<=km);townsUI();render()}else searchTowns()});
 function townsUI(){
- $('tList').innerHTML=st.towns.length?st.towns.map((t,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${t.on?'checked':''} aria-label="Afficher ${esc(t.label)}"><input type="text" data-i="${i}" value="${esc(t.label)}" aria-label="Nom affiché"><small>${t.d<1.2?'traversée':'à '+t.d.toFixed(1).replace('.',',')+' km'}</small></div>`).join(''):`Aucune ville trouvée à moins de ${$('tKm').value} km de la trace.`;
+ $('tList').innerHTML=st.towns.length?st.towns.map((t,i)=>`<div class="ln"><input type="checkbox" data-i="${i}" ${t.on?'checked':''} aria-label="Afficher ${esc(t.label)}"><input type="text" data-i="${i}" value="${esc(t.label)}" aria-label="Nom affiché"><small>${t.d<1.2?'traversée':'à '+t.d.toFixed(1).replace('.',',')+' km'}</small></div>`).join(''):'Aucune ville trouvée à moins de 3 km de la trace.';
 }
 $('tSearch').onclick=searchTowns;
 $('tList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null&&e.target.type==='checkbox'){st.towns[+i].on=e.target.checked;render()}});
@@ -571,24 +415,6 @@ function dp(pts,eps){
   for(let i=a+1;i<b;i++){const d=L?Math.abs(dy*pts[i][0]-dx*pts[i][1]+bx*ay-by*ax)/L:Math.hypot(pts[i][0]-ax,pts[i][1]-ay);if(d>md){md=d;mi=i}}
   if(md>eps){keep[mi]=1;stack.push([a,mi],[mi,b])}}
  return pts.filter((_,i)=>keep[i]);
-}
-function buildSvg(){
- if(!st.segs.length)return '';
- const P=st.segs.map(s=>s.map(merc));
- let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
- for(const s of P)for(const [x,y] of s){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
- const span=Math.max(x1-x0,y1-y0)||1e-9,k=1000/span;
- const W=(x1-x0)*k,H=(y1-y0)*k;
- const r=st.mk?st.w*1.25:0,pad=Math.ceil(st.w/2+r+4);
- const S=P.map(s=>dp(s.map(([x,y])=>[(x-x0)*k+pad,(y-y0)*k+pad]),st.sm));
- const f=n=>n.toFixed(1);
- const d=S.map(s=>'M'+s.map(([x,y])=>f(x)+' '+f(y)).join('L')).join('');
- const a=S[0][0],b=S[S.length-1][S[S.length-1].length-1];
- const X=st.color==='xmas',c1=X?XR:st.color,c2=X?XG:st.color,L=Math.max(st.w*2.2,10);
- const mk=st.mk?`<circle cx="${f(a[0])}" cy="${f(a[1])}" r="${f(r)}" fill="none" stroke="${c1}" stroke-width="${f(st.w*0.55)}"/><circle cx="${f(b[0])}" cy="${f(b[1])}" r="${f(r)}" fill="${c2}"/>`:'';
- const dash=X?`<path d="${d}" fill="none" stroke="${XG}" stroke-width="${st.w}" stroke-dasharray="${f(L)} ${f(L)}" stroke-linejoin="round"/>`:'';
- const vw=Math.ceil(W+2*pad),vh=Math.ceil(H+2*pad);
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}"><path d="${d}" fill="none" stroke="${c1}" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round"/>${dash}${mk}</svg>`;
 }
 // ---------- sticker (canvas) ----------
 const FONTS=[['Barlow Condensed — sport, étroite','"Barlow Condensed"',700,1],['Bebas Neue — affiche, capitales','"Bebas Neue"',400,1.08],['Anton — très grasse','Anton',400,0.92],['Oswald — classique sportive','Oswald',700,0.9],['Montserrat — moderne, large','Montserrat',800,0.72],['Archivo Black — massive','"Archivo Black"',400,0.7],['Permanent Marker — feutre','"Permanent Marker"',400,0.75],['Playfair Display — élégante','"Playfair Display"',800,0.8]];
@@ -607,32 +433,28 @@ function ftext(ctx,t,x,y){const al=ctx.textAlign,f=ctx.font,z=fsz(ctx),w=mw(ctx,
  ctx.textAlign='left';for(const [r,e] of runs(t)){if(e)ctx.font=`${z}px ${EF}`;ctx._noOl=e;ctx.fillText(r,cx,y);ctx._noOl=false;cx+=ctx.measureText(r).width;ctx.font=f}ctx.textAlign=al}
 function wrap(ctx,txt,max){const w=txt.split(/\s+/).filter(Boolean),L=[];let cur='';
  for(const x of w){const t=cur?cur+' '+x:x;if(mw(ctx,t)>max&&cur){L.push(cur);cur=x}else cur=t}if(cur)L.push(cur);return L}
-const OC=c=>lum(c)>0.55?'#141414':'#ffffff';            // contour : sombre autour d'un trait clair, clair autour d'un trait sombre
-const SH=(ctx,c)=>{ctx.shadowColor=lum(c)>0.55?'rgba(0,0,0,.9)':'rgba(255,255,255,.9)';ctx.shadowBlur=6;ctx.shadowOffsetX=0;ctx.shadowOffsetY=4};
 const noSH=ctx=>{ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0};
-function trShadow(ctx,TR){if(st.fxR==='shadow')SH(ctx,TR);else noSH(ctx)}
-// trait de la trace avec contour éventuel : on trace d'abord un trait plus large dans la couleur opposée
-function strokeR(ctx,draw,col,lw){if(st.fxR==='outline'){ctx.save();noSH(ctx);ctx.strokeStyle=OC(col);ctx.lineWidth=lw+Math.max(6,lw*0.5);draw();ctx.stroke();ctx.restore()}ctx.strokeStyle=col;ctx.lineWidth=lw;draw();ctx.stroke()}
+const OC=c=>lum(c)>0.55?'#141414':'#ffffff'; // contour : sombre autour d'un trait clair, clair autour d'un trait sombre
+// relief : ombre portée ou contour, au choix (st.fx)
+const SH=(ctx,c)=>{if(st.fx==='outline')return noSH(ctx);ctx.shadowColor=lum(c)>0.55?'rgba(0,0,0,.9)':'rgba(255,255,255,.9)';ctx.shadowBlur=6;ctx.shadowOffsetX=0;ctx.shadowOffsetY=4};
+function strokeR(ctx,draw,col,lw){if(st.fx==='outline'){ctx.save();noSH(ctx);ctx.strokeStyle=OC(col);ctx.lineWidth=lw+Math.max(6,lw*0.5);draw();ctx.stroke();ctx.restore()}ctx.strokeStyle=col;ctx.lineWidth=lw;draw();ctx.stroke()}
 function lum(h){if(!/^#[0-9a-f]{6}$/i.test(h)){const m=String(h).match(/\d+/g);if(m)return(0.299*m[0]+0.587*m[1]+0.114*m[2])/255;return 1}const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255}
 function sty(ctx){
- const X=st.color==='xmas',A=st.tc==='auto',TC=A?(X?XR:st.color):st.tc,TR=X?XR:st.color; // TC : texte, TR : trace
- const pal=i=>A&&X?(i%2?XG:XR):TC;
- const ink=c=>{ctx.fillStyle=c;if(st.fxT==='shadow')SH(ctx,c)};
- ctx.fillStyle=ctx.strokeStyle=TC;ctx.textAlign='center';ctx.textBaseline='alphabetic';
- noSH(ctx);if(st.fxT==='shadow')SH(ctx,TC);
- // contour du texte : chaque fillText de ce dessin est précédé d'un strokeText dans la couleur opposée
- if(!ctx._ft){ctx._ft=true;const F=CanvasRenderingContext2D.prototype.fillText;
-  ctx.fillText=function(t,x,y,m){if(st.fxT==='outline'&&!this._noOl&&this._txt){this.save();noSH(this);this.lineJoin='round';this.miterLimit=2;
+ const TR=st.color,TC=st.tc==='auto'?TR:st.tc; // TC : texte, TR : trace
+ const ink=c=>{ctx.fillStyle=c;SH(ctx,c)};
+ ctx.strokeStyle=TC;ctx.textAlign='center';ctx.textBaseline='alphabetic';ink(TC);
+ // contour du texte : chaque fillText est précédé d'un strokeText dans la couleur opposée
+ if(!ctx._ft){ctx._ft=true;const F=ctx.fillText;
+  ctx.fillText=function(t,x,y){if(st.fx==='outline'&&!this._noOl){this.save();noSH(this);this.lineJoin='round';this.miterLimit=2;
     this.lineWidth=Math.max(5,fsz(this)*0.14);this.strokeStyle=OC(this.fillStyle);this.strokeText(t,x,y);this.restore()}
-   return m==null?F.call(this,t,x,y):F.call(this,t,x,y,m)}}
- ctx._txt=true;
- return {X,TC,TR,pal,ink};
+   F.call(this,t,x,y)}}
+ return {TC,TR,ink};
 }
 const FIELDS=[['Distance','Dist'],['Temps','Time'],['Vitesse','Spd'],['Dénivelé','Ele'],['Puissance','Pow'],['FC moy.','Hr']];
 const ls=(ctx,v)=>{if('letterSpacing' in ctx)ctx.letterSpacing=v};
 function drawSticker(cv){
  const W=1080,PD=56,ctx=cv.getContext('2d');
- const on=id=>$('c'+id).checked&&$('f'+id).value.trim()&&!$('c'+id).closest('[hidden]');
+ const on=id=>(!$('c'+id)||$('c'+id).checked)&&$('f'+id).value.trim()&&!$('f'+id).closest('[hidden]');
  const title=on('Title')?$('fTitle').value.trim():'',sub=on('Sub')?$('fSub').value.trim():'';
  const stats=FIELDS.filter(([,k])=>on(k)).map(([l,k])=>[l,$('f'+k).value.trim()]);
  const towns=(st.towns||[]).filter(t=>t.on&&t.label.trim()).map(t=>({label:t.label.trim(),a:t.d<1.2?t.near:{lat:t.lat,lon:t.lon},key:'t'+t.lat.toFixed(5)+','+t.lon.toFixed(5)}));
@@ -640,51 +462,50 @@ function drawSticker(cv){
   if(on('Start'))towns.unshift({label:$('fStart').value.trim(),a:f,se:1,key:'start'});
   if(on('End'))towns.push({label:$('fEnd').value.trim(),a:e,se:1,key:'end'})}
  for(const c of st.climbs||[])if(c.on&&c.label.trim())towns.push({label:c.label.trim(),a:{lat:c.lat,lon:c.lon},key:c.key,climb:1});
- if($('pwOn').checked)for(const e of st.eff||[])if(e.on&&e.label.trim())towns.push({label:e.label.trim(),a:e.a,key:e.key,eff:1});
+ for(const e of st.eff||[])if(e.on&&e.label.trim())towns.push({label:e.label.trim(),a:e.a,key:e.key,eff:1});
  ctx.font=tf(104);const tl=title?wrap(ctx,title,W-2*PD):[];
  let trace=null,th=0;
  if(st.segs.length){
   const P=st.segs.map(s=>s.map(merc)),TA=towns.map(t=>merc(t.a));let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
   for(const [x,y] of [...P.flat(),...TA]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  const r=st.mk?st.w*1.25:0,m=Math.max(st.w/2+r+4,towns.length?24:0),bw=W-2*PD-2*m,bh=towns.length?760:820;
+  const r=st.w*1.25,m=Math.max(st.w/2+r+4,towns.length?24:0),bw=W-2*PD-2*m,bh=towns.length?760:820;
   const k=Math.min(bw/((x1-x0)||1e-9),bh/((y1-y0)||1e-9));
   const tw=(x1-x0)*k,hh=(y1-y0)*k;th=hh+2*m;
-  trace={P,TA,x0,y0,k,ox:(W-tw)/2,m,r,eps:st.sm};
+  trace={P,TA,x0,y0,k,ox:(W-tw)/2,m,r};
  }
  const pH=$('cProf').checked&&!$('rowProf').hidden&&st.prof&&st.prof.length>1?200:0;
  const GAP=52,tH=tl.length*100+(sub?(tl.length?60:44):0),sH=stats.length?140:0;
- const LR=legendRows(!!pH),LH=LR.length?LR.length*58:0,ZH=$('pwOn').checked&&$('zbar').checked&&!$('pwCard').hidden&&zoneTimes()?124:0;
- const blocks=[tH,th,pH,LH,ZH,sH].filter(Boolean);
+ const ZH=st.zones&&zoneTimes()?124:0;
+ const blocks=[tH,th,pH,ZH,sH].filter(Boolean);
  const H=Math.ceil(2*PD+blocks.reduce((a,b)=>a+b,0)+GAP*Math.max(0,blocks.length-1)+(sH&&blocks.length>1?8:0)+(BRAND.handle?44:0));
  cv.width=W;cv.height=Math.max(H,200);ctx.clearRect(0,0,W,cv.height);
- const {X,TC,TR,pal,ink}=sty(ctx);
+ const {TC,TR,ink}=sty(ctx);
  let y=PD,first=true;const next=()=>{if(!first)y+=GAP;first=false};
  if(tH){next();
-  ctx.font=tf(104);ink(pal(0));for(const l of tl){y+=90;ftext(ctx,l,W/2,y);y+=10}
-  if(sub){ctx.font=`500 40px ${BF}`;ink(pal(1));y+=tl.length?50:34;ftext(ctx,sub,W/2,y);y+=10}}
+  ctx.font=tf(104);ink(TC);for(const l of tl){y+=90;ftext(ctx,l,W/2,y);y+=10}
+  if(sub){ctx.font=`500 40px ${BF}`;ink(TC);y+=tl.length?50:34;ftext(ctx,sub,W/2,y);y+=10}}
  if(trace){next();
   const {P,TA,x0,y0,k,ox,m,r}=trace,pj=([x,yy])=>[ox+(x-x0)*k,y+m+(yy-y0)*k];
-  const S=P.map(s=>dp(s.map(pj),trace.eps));
+  const S=P.map(s=>dp(s.map(pj),SM));
   const path=()=>{ctx.beginPath();for(const s of S)s.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b))};
-  ctx.save();trShadow(ctx,TR); // ombre ou contour de la trace, indépendants du texte
+  ctx.save();SH(ctx,TR); // relief de la trace
   ctx.lineWidth=st.w;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=TR;
-  if(st.cm&&st.cm!=='solid'&&st.F)drawColored(ctx,pj);
-  else if(X){ctx.strokeStyle=XR;path();ctx.stroke();ctx.save();ctx.shadowColor='transparent';ctx.strokeStyle=XG;ctx.lineCap='butt';const L=Math.max(st.w*2.2,10);ctx.setLineDash([L,L]);path();ctx.stroke();ctx.restore()}
+  if(st.cm!=='solid'&&st.F)drawColored(ctx,pj);
   else strokeR(ctx,path,TR,st.w);
   // efforts surlignés : trait plus épais dans une couleur qui tranche avec la trace
-  const EC=st.cm!=='solid'?'#ffffff':(X||['#ff6a1a','#ff3d8b','#e3262f','#ffd21f'].includes(st.color)?'#2ee6ff':'#ff3b30');
-  if($('pwOn').checked)for(const e of st.eff||[])if(e.on){ctx.save();ctx.lineCap=ctx.lineJoin='round';strokeR(ctx,()=>{ctx.beginPath();e.pts.forEach((p,i)=>{const [a,b]=pj(merc(p));i?ctx.lineTo(a,b):ctx.moveTo(a,b)})},EC,st.w*1.7);ctx.restore()}
-  if(st.mk){const a=S[0][0],l2=S[S.length-1],b=l2[l2.length-1];
+  const EC=st.cm!=='solid'?'#ffffff':(['#ff6a1a','#ff3d8b','#e3262f','#ffd21f'].includes(st.color)?'#2ee6ff':'#ff3b30');
+  for(const e of st.eff||[])if(e.on){ctx.save();ctx.lineCap=ctx.lineJoin='round';strokeR(ctx,()=>{ctx.beginPath();e.pts.forEach((p,i)=>{const [a,b]=pj(merc(p));i?ctx.lineTo(a,b):ctx.moveTo(a,b)})},EC,st.w*1.7);ctx.restore()}
+  {const a=S[0][0],l2=S[S.length-1],b=l2[l2.length-1];
    strokeR(ctx,()=>{ctx.beginPath();ctx.arc(a[0],a[1],r,0,7)},TR,st.w*0.55);
-   if(st.fxR==='outline'){ctx.save();noSH(ctx);ctx.fillStyle=OC(TR);ctx.beginPath();ctx.arc(b[0],b[1],r+Math.max(3,st.w*0.25),0,7);ctx.fill();ctx.restore()}
-   ctx.fillStyle=X?XG:TR;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill()}
+   if(st.fx==='outline'){ctx.fillStyle=OC(TR);ctx.beginPath();ctx.arc(b[0],b[1],r+Math.max(3,st.w*0.25),0,7);ctx.fill()}
+   ctx.fillStyle=TR;ctx.beginPath();ctx.arc(b[0],b[1],r,0,7);ctx.fill()}
   // villes : point + nom, à droite du point sauf s'il manque de place
   ctx.restore();
   // trace « densifiée » (un point tous les 6 px) pour mesurer ce que recouvre chaque nom
   const DP=[],PR=[],yT=y;for(const s2 of S)for(let q=1;q<s2.length;q++){const [ax,ay]=s2[q-1],[bx,by]=s2[q],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/6));for(let k=0;k<n;k++)DP.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
   if(cv===$('cv'))st.hit=[];
-  towns.forEach((t,i)=>{const [px,py]=pj(TA[i]),dc=t.eff?EC:(X?XG:TR);let rr=Math.max(st.w*0.7,10);
-   if(t.se&&st.mk)rr=r+st.w*0.3; // départ/arrivée : le marqueur existe déjà
+  towns.forEach((t,i)=>{const [px,py]=pj(TA[i]),dc=t.eff?EC:TR;let rr=Math.max(st.w*0.7,10);
+   if(t.se)rr=r+st.w*0.3; // départ/arrivée : le marqueur existe déjà
    else if(t.eff){rr=Math.max(st.w*0.85,12);ctx.beginPath();ctx.moveTo(px,py-rr*1.2);ctx.lineTo(px+rr,py);ctx.lineTo(px,py+rr*1.2);ctx.lineTo(px-rr,py);ctx.closePath();ctx.fillStyle=dc;ctx.fill();
     ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle=lum(dc)>0.5?'#151515':'#ffffff';ctx.stroke();ctx.restore()}
    else if(t.climb){rr=Math.max(st.w*0.9,13);ctx.beginPath();ctx.moveTo(px,py-rr*1.15);ctx.lineTo(px+rr,py+rr*0.75);ctx.lineTo(px-rr,py+rr*0.75);ctx.closePath();ctx.fillStyle=dc;ctx.fill();
@@ -705,117 +526,72 @@ function drawSticker(cv){
    if(bi>=8||o){const qx=Math.max(lx,Math.min(px,lx+lw)),qy=Math.max(ly-fh,Math.min(py,ly+4)),dd2=Math.hypot(qx-px,qy-py);
     if(dd2>rr+14){ctx.save();ctx.shadowColor='transparent';ctx.lineWidth=2.5;ctx.strokeStyle=TC;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(px+(qx-px)*(rr+4)/dd2,py+(qy-py)*(rr+4)/dd2);ctx.lineTo(qx,qy);ctx.stroke();ctx.restore()}}
    if(cv===$('cv'))st.hit.push({key:t.key,x:lx,y:ly-fh-4,w:lw,h:fh+14});
-   if(st.move&&cv===$('cv')){ctx.save();ctx.shadowColor='transparent';ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeStyle=lum(TC)>0.5?'#ffffff':'#151515';ctx.strokeRect(lx-8,ly-fh-8,lw+16,fh+22);ctx.restore()}
-   ctx.textAlign='left';ink(X?XR:TC);ftext(ctx,t.label,lx,ly);ctx.textAlign='center'});
+   ctx.textAlign='left';ink(TC);ftext(ctx,t.label,lx,ly);ctx.textAlign='center'});
   y+=th}
- if(pH){next();ctx.save();trShadow(ctx,TR);drawProf(ctx,PD,y,W-2*PD,pH-8,TR,X);ctx.restore();y+=pH}
- if(LH){next();y-=GAP*0.4;drawLegend(ctx,LR,PD,y,W-2*PD,ink,TC);y+=LH+GAP*0.4}
- if(ZH){next();drawZones(ctx,PD,y,W-2*PD,ink,TC,pal);y+=ZH}
+ if(pH){next();ctx.save();SH(ctx,TR);drawProf(ctx,PD,y,W-2*PD,pH-8,TR);ctx.restore();y+=pH}
+ if(ZH){next();drawZones(ctx,PD,y,W-2*PD,ink,TC);y+=ZH}
  if(sH){const f0=first;next();if(!f0)y+=8;const cw=(W-2*PD)/stats.length;
   // même taille pour tous les chiffres : la plus grande qui laisse tenir chacun dans sa colonne
   let fs=92;ctx.font=tf(fs);while(stats.some(([,v])=>ctx.measureText(v).width>cw-16)&&fs>40){fs-=4;ctx.font=tf(fs)}
   stats.forEach(([l,v],i)=>{const cx=PD+cw*i+cw/2;
    let ls0=3,lf=32;ctx.font=`600 ${lf}px ${BF}`;ls(ctx,ls0+'px');while(ctx.measureText(l.toUpperCase()).width>cw-12&&lf>22){lf-=2;ctx.font=`600 ${lf}px ${BF}`}
-   ink(pal(i+1));ctx.fillText(l.toUpperCase(),cx,y+30);ls(ctx,'0px');
-   ctx.font=tf(fs);ink(pal(i));ctx.fillText(v,cx,y+128)})}
+   ink(TC);ctx.fillText(l.toUpperCase(),cx,y+30);ls(ctx,'0px');
+   ctx.font=tf(fs);ink(TC);ctx.fillText(v,cx,y+128)})}
  if(BRAND.handle){ctx.save();ctx.font=`500 28px ${BF}`;ink(TC);ctx.globalAlpha=.85;ctx.textAlign='center';ftext(ctx,'fait avec @'+BRAND.handle,W/2,cv.height-PD+18);ctx.restore()}
 }
-function drawProf(ctx,x,y,w,h,c,X){
+function drawProf(ctx,x,y,w,h,c){
  const R=st.R;if(!R)return;const E=R.E,n=E.length,D=(n-1)*R.step||1;let mn=1/0,mx=-1/0;for(const e of E){mn=Math.min(mn,e);mx=Math.max(mx,e)}
  const rg=Math.max(mx-mn,60),base=mn-rg*0.08,sc=h/(rg*1.1),PX=d=>x+d/D*w,PY=e=>y+h-(e-base)*sc;
  const stp=Math.max(1,Math.floor(n/700)),idx=[];for(let k=0;k<n;k+=stp)idx.push(k);if(idx[idx.length-1]!==n-1)idx.push(n-1);
  ctx.save();ctx.shadowColor='transparent';
- if($('pslope').checked&&R.G.length){
-  // remplissage par tronçons de 100 m, couleur selon la pente (tronçons voisins de même classe regroupés)
-  const K=R.G.length;let k=0;
-  while(k<K){const col=slopeCol(R.G[k]);let j=k;while(j+1<K&&slopeCol(R.G[j+1])===col)j++;
-   const d0=k*100,d1=Math.min((j+1)*100,D);ctx.beginPath();ctx.moveTo(PX(d0),y+h);
-   for(let q=Math.round(d0/R.step);q<=Math.round(d1/R.step);q++)ctx.lineTo(PX(q*R.step),PY(E[q]));
-   ctx.lineTo(PX(d1),y+h);ctx.closePath();ctx.fillStyle=col;ctx.fill();k=j+1}
-  if(K*100<D){ctx.beginPath();ctx.moveTo(PX(K*100),y+h);for(let q=Math.round(K*100/R.step);q<n;q++)ctx.lineTo(PX(q*R.step),PY(E[q]));ctx.lineTo(PX(D),y+h);ctx.closePath();ctx.fillStyle=slopeCol(R.G[K-1]||0);ctx.fill()}
- }else{ctx.beginPath();ctx.moveTo(PX(0),y+h);idx.forEach(k=>ctx.lineTo(PX(k*R.step),PY(E[k])));ctx.lineTo(PX(D),y+h);ctx.closePath();ctx.globalAlpha=0.3;ctx.fillStyle=X?XG:c;ctx.fill()}
+ ctx.beginPath();ctx.moveTo(PX(0),y+h);idx.forEach(k=>ctx.lineTo(PX(k*R.step),PY(E[k])));ctx.lineTo(PX(D),y+h);ctx.closePath();ctx.globalAlpha=0.3;ctx.fillStyle=c;ctx.fill();
  ctx.restore();
  ctx.beginPath();idx.forEach((k,i)=>i?ctx.lineTo(PX(k*R.step),PY(E[k])):ctx.moveTo(PX(k*R.step),PY(E[k])));
- ctx.lineJoin=ctx.lineCap='round';strokeR(ctx,()=>{ctx.beginPath();idx.forEach((k,i)=>i?ctx.lineTo(PX(k*R.step),PY(E[k])):ctx.moveTo(PX(k*R.step),PY(E[k])))},X?XR:c,4);
+ ctx.lineJoin=ctx.lineCap='round';strokeR(ctx,()=>{ctx.beginPath();idx.forEach((k,i)=>i?ctx.lineTo(PX(k*R.step),PY(E[k])):ctx.moveTo(PX(k*R.step),PY(E[k])))},c,4);
  ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineWidth=2;ctx.stroke();
  // sommets des montées cochées
  for(const cl of st.climbs||[])if(cl.on){const px=PX(cl.e),py=PY(E[Math.min(n-1,Math.round(cl.e/R.step))])-10,r=11;
-  ctx.beginPath();ctx.moveTo(px,py-r*1.2);ctx.lineTo(px+r,py+r*0.7);ctx.lineTo(px-r,py+r*0.7);ctx.closePath();ctx.fillStyle=X?XG:c;ctx.fill()}
-}
-function drawRec(cv){
- const W=1080,PD=56,RH=92,ctx=cv.getContext('2d');
- const rows=(st.rec||[]).filter(r=>r.on&&r.w!=null);
- const title=$('cTitle').checked?$('fTitle').value.trim():'';
- ctx.font=tf(88);const tl=title?wrap(ctx,title,W-2*PD):[];
- const H=2*PD+tl.length*86+100+Math.max(rows.length,1)*RH;
- cv.width=W;cv.height=H;ctx.clearRect(0,0,W,H);
- const {X,TC,TR,pal,ink}=sty(ctx);let y=PD;
- ctx.font=tf(88);ink(pal(0));for(const l of tl){y+=76;ftext(ctx,l,W/2,y);y+=10}
- ctx.font=`600 36px ${BF}`;ls(ctx,'4px');ink(pal(1));y+=52;ctx.fillText('RECORDS DE PUISSANCE',W/2,y);ls(ctx,'0px');y+=48;
- if(!rows.length){ctx.font=`500 36px ${BF}`;ctx.fillText('Aucune durée cochée',W/2,y+56);return}
- const mx=Math.max(...rows.map(r=>r.w)),bx=PD+200,vx=W-PD,bw=vx-240-bx;
- rows.forEach((r,i)=>{const cy=y+i*RH,c=X?(i%2?XG:XR):TR;
-  ctx.textAlign='left';ctx.font=tf(56);ink(pal(i));ctx.fillText(r.l,PD,cy+64);
-  ctx.save();ctx.shadowColor='transparent';ctx.globalAlpha=.9;ctx.fillStyle=c;const L=Math.max(40,bw*r.w/mx);
-  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,cy+28,L,40,20);else ctx.rect(bx,cy+28,L,40);ctx.fill();ctx.restore();
-  ctx.textAlign='right';ctx.font=tf(62);ink(pal(i+1));ctx.fillText(Math.round(r.w).toLocaleString('fr-FR')+' W',vx,cy+66)});
- ctx.textAlign='center';
+  ctx.beginPath();ctx.moveTo(px,py-r*1.2);ctx.lineTo(px+r,py+r*0.7);ctx.lineTo(px-r,py+r*0.7);ctx.closePath();ctx.fillStyle=c;ctx.fill()}
 }
 const KEYS=['Title','Sub','Start','End','Dist','Time','Spd','Ele','Pow','Hr'];
-function miniDraw(){const a=$('cv'),m=$('cvm');m.width=a.width/3;m.height=a.height/3;const c=m.getContext('2d');c.clearRect(0,0,m.width,m.height);c.drawImage(a,0,0,m.width,m.height)}
 function render(){
- $('wv').textContent=st.w;$('smv').textContent=st.sm?st.sm:'aucun';
- for(const k of KEYS)$('f'+k).disabled=!$('c'+k).checked;
- $('zNote').hidden=+$('ftp').value>0;
- drawSticker($('cv'));if(!$('recWrap').hidden)drawRec($('cv2'));
- sums();saveSettings();
-}
-// ---------- indicateurs des sections repliées ----------
-function sums(){
- const set=(id,txt,on)=>{const e=$(id);if(e){e.textContent=txt;e.classList.toggle('on',!!on)}},pl=(n,w)=>n?`${n} ${w}${n>1?'s':''}`:'aucune';
- const nums=['Dist','Time','Ele','Pow','Hr'].filter(k=>$('c'+k).checked&&!$('c'+k).closest('[hidden]')).length;
- set('sumNum',nums?`${nums} affiché${nums>1?'s':''}`:'aucun',nums);
- const pr=$('cProf').checked&&!$('rowProf').hidden;set('sumProf',pr?'profil affiché':'masqué',pr);
- const nt=(st.towns||[]).filter(t=>t.on).length;set('sumTown',pl(nt,'affichée'),nt);
- const nc=(st.climbs||[]).filter(c=>c.on).length;set('sumCl',pl(nc,'affichée'),nc);
- const pw=$('pwOn').checked;set('sumPw',pw?'affichée':'désactivée',pw);
- set('sumTy',FONTS[FI][0].split(' — ')[0],0);
+ $('rowFtp').hidden=!(st.zones&&st.ps);
+ $('lCol').textContent=st.cm==='solid'?'Couleur':$('cProf').checked?'Couleur du profil et des repères':'Couleur des repères';
+ drawSticker($('cv'));saveSettings();
 }
 // ---------- modèles et réglages retenus ----------
-const CHK=['cSub','cDist','cTime','cSpd','cEle','cPow','cHr','cProf','pslope','lg','pwOn','zbar'];
+const CHK=['cDist','cTime','cSpd','cEle','cPow','cHr','cProf'];
 const TPL={
- simple:{color:'#ffffff',tc:'auto',fi:0,cm:'solid',w:12,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:false,cHr:false,cProf:false,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
- ascension:{color:'#ffffff',tc:'auto',fi:0,cm:'slope',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:0,effs:[]},
- ascension2:{color:'#ffffff',tc:'auto',fi:0,cm:'slope',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,pslope:false,lg:false,pwOn:false,climbs:1,effs:[]},
- entrainement:{color:'#ffffff',tc:'auto',fi:0,cm:'int',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[]},
- entrainement2:{color:'#ffffff',tc:'auto',fi:0,cm:'int',w:10,mk:true,fxT:'outline',fxR:'outline',cSub:true,cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,pslope:false,lg:false,pwOn:true,zbar:true,climbs:0,effs:[1200]}};
+ simple:{cm:'solid',cDist:true,cTime:true,cSpd:false,cEle:true,cPow:false,cHr:false,cProf:false,zones:false,climbs:0,effs:[]},
+ ascension:{cm:'slope',cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,zones:false,climbs:0,effs:[]},
+ ascension2:{cm:'slope',cDist:true,cTime:false,cSpd:true,cEle:true,cPow:false,cHr:false,cProf:true,zones:false,climbs:1,effs:[]},
+ entrainement:{cm:'int',cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,zones:true,climbs:0,effs:[]},
+ entrainement2:{cm:'int',cDist:true,cTime:true,cSpd:false,cEle:true,cPow:true,cHr:false,cProf:false,zones:true,climbs:0,effs:[1200]}};
 let ready=false;
-function setPow(){const ps=st.ps;if(ps)$('fPow').value=Math.round($('pMode').value==='nz'?ps.avgNZ:ps.avg).toLocaleString('fr-FR')+' W'}
-$('pMode').onchange=()=>{setPow();render()};
-function getSettings(){const o={climbs:st._climbs,effs:st._effs,pMode:$('pMode').value,color:st.color,tc:st.tc,fi:FI,cm:$('cm').value,w:st.w,sm:st.sm,mk:st.mk,fxT:st.fxT,fxR:st.fxR};for(const k of CHK)o[k]=$(k).checked;return o}
-function saveSettings(){if(!ready)return;try{localStorage.setItem('sv-settings',JSON.stringify(getSettings()))}catch(e){}}
+// on ne propose que les modèles que le fichier permet (altitude, montée, puissance, effort de 20 min)
+function tplUI(){
+ const ok={simple:true,ascension:!!st.R,ascension2:st.climbs.length>0,entrainement:!!st.ps,entrainement2:(st.eff||[]).some(e=>e.d===1200)};
+ for(const b of $('tpl').children){b.hidden=!ok[b.dataset.t];b.setAttribute('aria-pressed',b.dataset.t===st.tpl)}
+ return ok;
+}
+function saveSettings(){if(!ready)return;const o={tpl:st.tpl,color:st.color,tc:st.tc,fx:st.fx,fi:FI,w:st.w,cm:st._cmSaved,zones:st.zones,climbs:st._climbs,effs:st._effs};for(const k of CHK)o[k]=$(k).checked;
+ try{localStorage.setItem('sv-settings-2',JSON.stringify(o))}catch(e){}}
 function applySettings(o){
- if(o.color==='xmas')o.color='#e3262f'; // ancien style en pointillés, retiré
- if(o.color){st.color=o.color;for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===o.color)}
- if(o.tc){st.tc=o.tc;$('tc').value=o.tc}
- if(o.w){st.w=o.w;$('w').value=o.w}if(o.sm!=null){st.sm=o.sm;$('sm').value=o.sm}
- if(o.mk!=null){st.mk=o.mk;$('mk').checked=o.mk}// anciens réglages (cases « ombre ») : cochée -> contour, décochée -> aucune
- if(o.fxT==null&&o.sh!=null)o.fxT=o.sh?'outline':'none';if(o.fxR==null&&(o.shR??o.sh)!=null)o.fxR=(o.shR??o.sh)?'outline':'none';
- if(o.fxT){st.fxT=o.fxT;$('fxT').value=o.fxT}if(o.fxR){st.fxR=o.fxR;$('fxR').value=o.fxR}
+ if(o.color)st.color=o.color;colorUI();
+ if(o.fx)st.fx=o.fx;$('fx').value=st.fx;
+ if(o.tc)st.tc=o.tc;$('tc').value=st.tc;
+ if(o.w)st.w=o.w;$('w').value=st.w;
  for(const k of CHK)if(o[k]!=null)$(k).checked=o[k];
- $('pwOpts').hidden=!$('pwOn').checked;
- if(o.pMode){$('pMode').value=o.pMode;setPow()}
- if(o.cm){const op=$('cm').querySelector(`option[value="${o.cm}"]`);if(op&&!op.disabled){$('cm').value=o.cm;st.cm=o.cm}}
- if(o.effs){st._effs=o.effs;for(const e of st.eff||[])e.on=false;for(const d of o.effs){const e=(st.eff||[]).find(x=>x.d===d);if(e)e.on=true}
-  for(const c of $('efList').querySelectorAll('input[type=checkbox]'))c.checked=st.eff[+c.dataset.i].on}
- if(o.climbs!=null)st._climbs=o.climbs;
- if(o.climbs!=null&&st.climbs){for(const c of st.climbs)c.on=false;[...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,o.climbs).forEach(c=>c.on=true);clUI()}
- if(o.fi!=null&&FONTS[o.fi]){$('ft').value=o.fi;$('ft').onchange({target:{value:o.fi}})}else render();
+ st.zones=!!o.zones;st._cmSaved=o.cm;st._climbs=o.climbs;st._effs=o.effs;
+ if(st.F){
+  const op=[...$('cm').options].find(x=>x.value===o.cm);st.cm=$('cm').value=op&&!op.disabled?o.cm:'solid';
+  for(const c of st.climbs)c.on=false;[...st.climbs].sort((a,b)=>b.gain*b.grade-a.gain*a.grade).slice(0,o.climbs||0).forEach(c=>c.on=true);clUI();
+  efforts();
+ }
+ if(o.fi!=null&&FONTS[o.fi]){$('ft').value=o.fi;$('ft').onchange({target:{value:o.fi}})}
 }
 $('tpl').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
- for(const x of $('tpl').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);applySettings(TPL[b.dataset.t])});
-// un réglage fait à la main : le modèle n'est plus « actif »
-document.querySelector('.panel').addEventListener('change',e=>{if(!e.target.closest('#tpl'))for(const x of $('tpl').querySelectorAll('button'))x.setAttribute('aria-pressed','false')});
+ st.tpl=b.dataset.t;st.off={};applySettings(TPL[st.tpl]);tplUI();render()});
 
 // ---------- FIT (binaire Garmin / Wahoo / Strava) ----------
 function parseFit(buf){
@@ -873,46 +649,36 @@ async function decode(buf){
 
 // ---------- chargement ----------
 function load(g,fname){
- try{st.segs=g.segs;st.pwr=g.pwr||[];st.off={};st.sess=g.sess||null;st.towns=[];st.raw=null;$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
-  $('fname').textContent=fname;stats(g.segs,g.name);render();$('msg').textContent='';$('fallback').innerHTML=''}
+ try{st.segs=g.segs;st.pwr=g.pwr||[];st.off={};st.sess=g.sess||null;st.towns=[];$('tList').innerHTML='';st.name=(g.name||fname.replace(/\.(gpx|fit)(\.gz)?$/i,'')||'trace').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'trace';
+  stats(g.segs,g.name);
+  if(!tplUI()[st.tpl]){st.tpl='simple';applySettings(TPL.simple);tplUI()} // modèle impossible avec ce fichier
+  render();st.loaded=true;$('fname').textContent=fname;$('fileRow').hidden=false;$('go').textContent='Télécharger le sticker';$('msg').textContent='';$('fallback').innerHTML=''}
  catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}
 }
 async function readFile(f){if(!f)return;
  try{load(await decode(await f.arrayBuffer()),f.name)}catch(e){$('msg').textContent='Impossible de lire ce fichier : '+e.message+'.'}}
 $('pick').onclick=()=>$('file').click();
-$('file').onchange=e=>readFile(e.target.files[0]);
-const dz=$('drop');
-['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
-['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
-dz.addEventListener('drop',e=>readFile(e.dataTransfer.files[0]));
+$('go').onclick=()=>st.loaded?save():$('file').click();
+$('file').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
 document.addEventListener('dragover',e=>e.preventDefault());
-document.addEventListener('drop',e=>{e.preventDefault();if(!dz.contains(e.target))readFile(e.dataTransfer.files[0])});
+document.addEventListener('drop',e=>{e.preventDefault();readFile(e.dataTransfer.files[0])});
 
 $('w').oninput=e=>{st.w=+e.target.value;render()};
-$('sm').oninput=e=>{st.sm=+e.target.value;render()};
-$('mk').onchange=e=>{st.mk=e.target.checked;render()};
-$('fxT').onchange=e=>{st.fxT=e.target.value;render()};
-$('fxR').onchange=e=>{st.fxR=e.target.value;render()};
+$('fx').onchange=e=>{st.fx=e.target.value;render()};
 $('tc').onchange=e=>{st.tc=e.target.value;render()};
 $('cProf').addEventListener('change',render);
 $('cm').onchange=e=>{st.cm=st._cmSaved=e.target.value;render()};
-$('zbar').addEventListener('change',render);
-$('pwOn').addEventListener('change',e=>{$('pwOpts').hidden=!e.target.checked;render()});
 try{const f=localStorage.getItem('sv-ftp');if(f)$('ftp').value=f}catch(e){}
 $('ftp').addEventListener('input',e=>{try{localStorage.setItem('sv-ftp',e.target.value)}catch(_){}render()});
-$('pslope').addEventListener('change',render);$('lg').addEventListener('change',render);
-for(const k of KEYS){$('f'+k).addEventListener('input',render);$('c'+k).addEventListener('change',render)}
-$('bgt').onclick=()=>{const d=$('prev').classList.toggle('dark');$('prev2').classList.toggle('dark',d);$('bgt').textContent=d?'Fond clair':'Fond sombre'};
+for(const k of KEYS){$('f'+k).addEventListener('input',render);if($('c'+k))$('c'+k).addEventListener('change',render)}
+$('bgt').onclick=()=>$('prev').classList.toggle('light');
 
 // ---------- export ----------
-function pngBlob(kind){
- return new Promise((ok,ko)=>{const c=document.createElement('canvas');(kind==='rec'?drawRec:drawSticker)(c);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')})
+function pngBlob(){
+ return new Promise((ok,ko)=>{const c=document.createElement('canvas');drawSticker(c);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')})
 }
-async function save(kind){
- if(!st.segs.length){$('msg').textContent='Charge d’abord un fichier GPX ou FIT.';return}
- const name=kind==='svg'?`${st.name}-trace.svg`:kind==='rec'?`${st.name}-records.png`:`${st.name}-sticker.png`;
- const data=kind==='svg'?buildSvg():await pngBlob(kind);
- const blob=typeof data==='string'?new Blob([data],{type:'image/svg+xml'}):data;
+async function save(){
+ const name=`${st.name}-sticker.png`,blob=await pngBlob();
  const file=new File([blob],name,{type:blob.type});
  // iPhone / Android : feuille de partage -> « Enregistrer l'image »
  const touch=matchMedia('(pointer:coarse)').matches;
@@ -922,31 +688,28 @@ async function save(kind){
  }
  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent=`${name} téléchargé.`;return}
- catch(e){fallback(kind,data,name)}
+ catch(e){fallback(blob,name)}
 }
-function fallback(kind,data,name){
- const blob=typeof data==='string'?new Blob([data],{type:'image/svg+xml'}):data;
+function fallback(blob,name){
  const u=URL.createObjectURL(blob);
  $('msg').textContent='Téléchargement impossible : fais un clic droit (ou un appui long) sur l’image ci-dessous, puis « Enregistrer l’image ».';
  $('fallback').innerHTML='';const im=document.createElement('img');im.src=u;im.alt=name;$('fallback').appendChild(im);
 }
-$('dSvg').onclick=()=>save('svg');
-$('dPng').onclick=()=>save('png');
-$('dRec').onclick=()=>save('rec');
 // ---------- déplacer les noms à la main ----------
 {const cv=$('cv');let drag=null;
  const cpos=e=>{const r=cv.getBoundingClientRect(),sc=Math.min(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*sc)/2,oy=(r.height-cv.height*sc)/2;return [(e.clientX-r.left-ox)/sc,(e.clientY-r.top-oy)/sc]};
- $('mvBtn').onclick=()=>{st.move=!st.move;$('mvBtn').setAttribute('aria-pressed',st.move);$('mvBtn').textContent=st.move?'Terminer':'Déplacer les noms';$('prev').classList.toggle('moving',st.move);$('mvHelp').hidden=!st.move;render()};
- $('mvReset').onclick=()=>{st.off={};render()};
- cv.addEventListener('pointerdown',e=>{if(!st.move)return;const [x,y]=cpos(e);const h=[...st.hit].reverse().find(h=>x>=h.x-14&&x<=h.x+h.w+14&&y>=h.y-14&&y<=h.y+h.h+14);if(!h)return;
+ const hit=([x,y])=>[...st.hit].reverse().find(h=>x>=h.x-30&&x<=h.x+h.w+30&&y>=h.y-30&&y<=h.y+h.h+30);
+ // au doigt : on ne bloque le défilement que si l'on touche un nom
+ cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&hit(cpos(e.touches[0])))e.preventDefault()},{passive:false});
+ cv.addEventListener('pointerdown',e=>{const [x,y]=cpos(e),h=hit([x,y]);if(!h)return;
   e.preventDefault();cv.setPointerCapture(e.pointerId);const o=st.off[h.key]||{dx:0,dy:0};drag={key:h.key,x,y,dx:o.dx,dy:o.dy}});
- cv.addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const [x,y]=cpos(e);st.off[drag.key]={dx:drag.dx+x-drag.x,dy:drag.dy+y-drag.y};render()});
+ cv.addEventListener('pointermove',e=>{if(!drag){cv.style.cursor=hit(cpos(e))?'grab':'';return}e.preventDefault();const [x,y]=cpos(e);st.off[drag.key]={dx:drag.dx+x-drag.x,dy:drag.dy+y-drag.y};render()});
  for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>{drag=null});}
-// aperçu flottant : visible quand l'aperçu principal sort de l'écran
 
 
 // ---------- réglages retenus de la dernière fois ----------
-try{const sv=JSON.parse(localStorage.getItem('sv-settings')||'null');if(sv){applySettings(sv);st._cmSaved=sv.cm}}catch(e){}
+{let sv=null;try{sv=JSON.parse(localStorage.getItem('sv-settings-2'))}catch(e){}
+ if(sv&&TPL[sv.tpl])st.tpl=sv.tpl;applySettings(sv||TPL.simple)}
 ready=true;
 // ---------- exemple fictif ----------
 (function sample(){
@@ -954,7 +717,7 @@ ready=true;
  let pts=[],t=Date.UTC(2026,10,29,8,30);
  for(let i=1;i<way.length;i++){const [a,b]=[way[i-1],way[i]];for(let j=0;j<60;j++){const f=j/60,w=Math.sin((i*60+j)/8)*0.006;
   const q=i*30+j/2;pts.push({lat:a[0]+(b[0]-a[0])*f+w,lon:a[1]+(b[1]-a[1])*f+w*0.6,ele:20+12*Math.sin(q/9)+(q>130&&q<170?40*Math.sin((q-130)/40*Math.PI):0),pw:Math.max(0,Math.round(200+55*Math.sin(q/7)+35*Math.sin(q/2.3))),t:(t+=30.95e3)})}}
- st.segs=[pts];st.pwr=pts.map(p=>[p.t,p.pw]);st.name='exemple';stats(st.segs,'');render();
+ st.segs=[pts];st.pwr=pts.map(p=>[p.t,p.pw]);st.name='exemple';stats(st.segs,'Bruxelles – Ostende');render();
 })();
 
 if(document.fonts){Promise.all([document.fonts.load('700 104px "Barlow Condensed"'),document.fonts.load('600 32px Barlow'),document.fonts.load('500 40px Barlow')]).then(render).catch(()=>{})}
