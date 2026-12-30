@@ -1,0 +1,10 @@
+{
+  // Version test, séparée de l'app en ligne (qui utilise wrangler.jsonc à la racine).
+  "name": "trace-sticker-test",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-08",
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
+  "assets": { "directory": "..", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "trace-sticker-test", "database_id": "A_REMPLIR" }],
+  "vars": { "MODE_TEST": "oui", "DEMO": "filigrane", "EMAIL_DE": "Trace Sticker Story <onboarding@resend.dev>" }
+}

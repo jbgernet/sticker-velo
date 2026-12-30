@@ -537,7 +537,16 @@ function drawSticker(cv){
    let ls0=3,lf=32;ctx.font=`600 ${lf}px ${BF}`;ls(ctx,ls0+'px');while(ctx.measureText(l.toUpperCase()).width>cw-12&&lf>22){lf-=2;ctx.font=`600 ${lf}px ${BF}`}
    ink(TC);ctx.fillText(l.toUpperCase(),cx,y+30);ls(ctx,'0px');
    ctx.font=tf(fs);ink(TC);ctx.fillText(v,cx,y+128)})}
+ if(window.ACCES&&!ACCES.actif)filigrane(ctx,W,cv.height);
  if(BRAND.handle){ctx.save();ctx.font=`500 28px ${BF}`;ink(TC);ctx.globalAlpha=.85;ctx.textAlign='center';ftext(ctx,'fait avec @'+BRAND.handle,W/2,cv.height-PD+18);ctx.restore()}
+}
+// sans accès actif (window.ACCES est posé par le serveur) : le nom de l'app en travers du sticker
+function filigrane(ctx,W,H){
+ ctx.save();noSH(ctx);ctx._noOl=true;ctx.textAlign='center';ctx.font='700 58px "Barlow Condensed",Impact,sans-serif';ctx.translate(W/2,H/2);ctx.rotate(-Math.PI/7);
+ ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.3)';ctx.fillStyle='rgba(255,255,255,.5)';
+ const t='TRACE STICKER STORY',n=Math.ceil(H/520)+1;
+ for(let i=-n;i<=n;i++)for(const x of [-660,0,660]){const X=x+(i%2?330:0),Y=i*260;ctx.strokeText(t,X,Y);ctx.fillText(t,X,Y)}
+ ctx._noOl=false;ctx.restore();
 }
 function drawProf(ctx,x,y,w,h,c){
  const R=st.R;if(!R)return;const E=R.E,n=E.length,D=(n-1)*R.step||1;let mn=1/0,mx=-1/0;for(const e of E){mn=Math.min(mn,e);mx=Math.max(mx,e)}
@@ -678,6 +687,7 @@ function pngBlob(){
  return new Promise((ok,ko)=>{const c=document.createElement('canvas');drawSticker(c);c.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')})
 }
 async function save(){
+ if(window.ACCES&&!ACCES.actif&&ACCES.demo==='apercu'){location.href='/compte';return}
  const name=`${st.name}-sticker.png`,blob=await pngBlob();
  const file=new File([blob],name,{type:blob.type});
  // iPhone / Android : feuille de partage -> « Enregistrer l'image »

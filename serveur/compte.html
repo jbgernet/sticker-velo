@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon compte · Trace Sticker Story</title>
+<meta name="theme-color" content="#ffd21f">
+<link rel="icon" href="/icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f2f2f2);--soft:light-dark(#666,#a8a8a8);--line:light-dark(#e2e2e2,#333);--act:light-dark(#151515,#ffd21f);--on:light-dark(#fff,#151515);--err:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.top{background:#ffd21f;color:#151515}
+.wrap{max-width:460px;margin:0 auto;padding:0 20px}
+.top .wrap{max-width:1040px;display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:12px max(4vw,16px)}
+.top b{font:700 26px/1.1 "Barlow Condensed",sans-serif}.top a{color:inherit;font-weight:600;padding:8px 0}
+main{padding-top:32px!important;padding-bottom:48px!important;display:grid;gap:20px}
+section{display:grid;gap:18px}
+h1{font:700 34px/1.1 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+p{margin:0}.soft{color:var(--soft);font-size:15px}
+form{display:grid;gap:16px}
+label.lab{display:grid;gap:6px;font-weight:600;font-size:15px}
+input:not([type=checkbox]){width:100%;font:16px Barlow,sans-serif;min-height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:10px;font-size:15px;align-items:flex-start}.chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--act)}
+.pri,.sec{width:100%;min-height:52px;border-radius:12px;font:600 17px Barlow,sans-serif;cursor:pointer;text-decoration:none;display:grid;place-items:center;text-align:center;padding:0 16px}
+.pri{border:0;background:var(--act);color:var(--on)}.sec{border:1.5px solid var(--line);background:none;color:var(--ink)}
+button:disabled{opacity:.55;cursor:wait}
+.link{border:0;background:none;color:var(--ink);font:600 15px Barlow,sans-serif;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0;cursor:pointer;justify-self:start}
+.row{display:flex;gap:4px 20px;flex-wrap:wrap}
+.prix{font:700 52px/1 "Barlow Condensed",sans-serif}.prix small{font:500 17px Barlow,sans-serif;margin-left:8px}
+.msg{font-weight:500}.msg:empty{display:none}.msg.err{color:var(--err)}
+.test{background:#ffd21f33;border-radius:10px;padding:10px 14px;font-size:14px}
+details{border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--soft)}
+:is(button,input,a,summary):focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b>Trace Sticker Story</b><a href="/">Créer un sticker</a></div></header>
+<main class="wrap">
+<p class="test" id="test" hidden>Version test : aucun vrai paiement n’est possible ici.</p>
+<p class="msg" id="msg" role="status"></p>
+<noscript>Active JavaScript pour accéder à ton compte.</noscript>
+
+<section id="vAuth" hidden>
+ <h1 id="aTitre"></h1>
+ <p class="soft" id="aTexte"></p>
+ <form id="fAuth">
+  <label class="lab">E-mail<input type="email" name="email" autocomplete="username" required></label>
+  <label class="lab" id="lMdp"><span id="aMdp">Mot de passe</span><input type="password" name="mdp" required></label>
+  <button class="pri" id="aGo"></button>
+ </form>
+ <div class="row"><button type="button" class="link" id="aAutre"></button><button type="button" class="link" id="aOubli">Mot de passe oublié</button></div>
+</section>
+
+<section id="vPayer" hidden>
+ <h1 id="pTitre"></h1>
+ <p class="prix">9,99 €<small>pour un an</small></p>
+ <p>Tous tes stickers sans filigrane, pendant un an. Un seul paiement, rien n’est renouvelé automatiquement.</p>
+ <form id="fPayer">
+  <label class="chk"><input type="checkbox" name="accord" required><span>Je veux mon accès tout de suite et je renonce à mon droit de rétractation de 14 jours.</span></label>
+  <button class="pri">Payer 9,99 €</button>
+ </form>
+</section>
+
+<section id="vSim" hidden>
+ <h1>Paiement simulé</h1>
+ <p>Ici s’affichera la page de paiement de Stripe. Pour l’instant, choisis ce qui se passe.</p>
+ <button type="button" class="pri" id="sOui">Le paiement réussit</button>
+ <a class="sec" href="/compte?annule=1">Le client annule</a>
+</section>
+
+<section id="vActif" hidden>
+ <h1>Ton accès est actif</h1>
+ <p>Tu peux créer tes stickers sans filigrane jusqu’au <b id="fin"></b>.</p>
+ <a class="pri" href="/">Créer un sticker</a>
+ <button type="button" class="sec" id="sFin" hidden>Test : simuler la fin de l’accès</button>
+</section>
+
+<section id="vCompte" hidden>
+ <p class="soft">Connecté avec <span id="email"></span></p>
+ <button type="button" class="link" id="sortir">Se déconnecter</button>
+ <details><summary>Supprimer mon compte</summary>
+  <form id="fSuppr"><p class="soft">Ton compte est effacé tout de suite et l’accès restant est perdu.</p>
+   <input type="email" name="email" autocomplete="username" hidden>
+   <label class="lab">Mot de passe<input type="password" name="mdp" autocomplete="current-password" required></label>
+   <button class="sec">Supprimer définitivement</button></form>
+ </details>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),H=new URLSearchParams(location.hash.slice(1));
+let E={},mode='inscription';
+const dire=(t,err)=>{$('msg').textContent=t||'';$('msg').className='msg'+(err?' err':'')};
+async function api(nom,d){
+ let r,o;try{r=await fetch('/api/'+nom,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d||{})});o=await r.json()}catch(e){throw new Error('Pas de réponse du serveur. Vérifie ta connexion et réessaie.')}
+ if(!r.ok)throw new Error(o.erreur);return o}
+// le mot de passe ne quitte pas le navigateur : seul le résultat du calcul est envoyé
+async function cle(email,mdp){
+ const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(mdp.normalize('NFKC')),'PBKDF2',false,['deriveBits']);
+ const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('trace-sticker-story|'+email.trim().toLowerCase()),iterations:600000},k,256);
+ return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+// bloque le bouton pendant l'action et affiche l'erreur
+async function faire(b,f){b.disabled=true;dire('');try{await f()}catch(e){dire(e.message,true)}finally{b.disabled=false}}
+const TX={inscription:['Crée ton compte','Il te servira à retrouver ton accès sur tous tes appareils.','Choisis un mot de passe (10 caractères minimum)','Créer mon compte','J’ai déjà un compte'],
+ connexion:['Connecte-toi','','Mot de passe','Me connecter','Créer un compte'],
+ oubli:['Mot de passe oublié','Tu vas recevoir un lien pour en choisir un nouveau.','','Recevoir le lien','Retour à la connexion'],
+ nouveau:['Choisis un nouveau mot de passe','Tes autres appareils seront déconnectés.','Nouveau mot de passe (10 caractères minimum)','Enregistrer','Retour à la connexion']};
+function auth(m){mode=m;const t=TX[m],f=$('fAuth');
+ $('aTitre').textContent=t[0];$('aTexte').textContent=t[1];$('aTexte').hidden=!t[1];$('aMdp').textContent=t[2];$('aGo').textContent=t[3];$('aAutre').textContent=t[4];
+ $('aOubli').hidden=m!=='connexion';$('lMdp').hidden=m==='oubli';f.mdp.disabled=m==='oubli';f.mdp.minLength=m==='connexion'?1:10;f.mdp.autocomplete=m==='connexion'?'current-password':'new-password';
+ f.email.readOnly=m==='nouveau'}
+function voir(){
+ const c=E.compte,sim=c&&E.simulation&&Q.has('simulation')&&!c.actif;
+ $('test').hidden=!E.test;$('vAuth').hidden=!!c;$('vCompte').hidden=!c;
+ $('vSim').hidden=!sim;$('vActif').hidden=!(c&&c.actif);$('vPayer').hidden=!c||c.actif||sim;$('sFin').hidden=!E.simulation;
+ if(!c)return auth(mode);
+ $('email').textContent=c.email;$('fSuppr').email.value=c.email;
+ $('pTitre').textContent=c.fin?'Ton accès est terminé':'Active ton accès';
+ if(c.actif)$('fin').textContent=new Date(c.fin*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
+const nettoyer=()=>{history.replaceState(null,'','/compte');Q.delete('simulation');Q.delete('paiement');Q.delete('annule')};
+$('fAuth').onsubmit=e=>{e.preventDefault();const f=e.target;faire($('aGo'),async()=>{
+ const email=f.email.value;
+ if(mode==='oubli'){await api('oubli',{email});auth('connexion');dire('Si un compte existe avec cette adresse, le lien vient de partir. Regarde aussi dans les indésirables.');return}
+ const k=await cle(email,f.mdp.value);
+ E=mode==='nouveau'?await api('nouveau',{jeton:H.get('jeton'),cle:k}):await api(mode,{email,cle:k});
+ f.mdp.value='';if(mode==='nouveau')nettoyer();mode='connexion';voir()})};
+$('aAutre').onclick=()=>{dire('');auth(mode==='connexion'?'inscription':'connexion')};
+$('aOubli').onclick=()=>{dire('');auth('oubli')};
+$('fPayer').onsubmit=e=>{e.preventDefault();faire(e.submitter||e.target.querySelector('button'),async()=>{location.href=(await api('payer',{accord:e.target.accord.checked})).url})};
+$('sOui').onclick=e=>faire(e.target,async()=>{E=await api('simuler',{action:'payer'});nettoyer();voir()});
+$('sFin').onclick=e=>faire(e.target,async()=>{E=await api('simuler',{action:'expirer'});voir()});
+$('sortir').onclick=e=>faire(e.target,async()=>{E=await api('deconnexion');mode='connexion';voir()});
+$('fSuppr').onsubmit=e=>{e.preventDefault();const f=e.target;faire(f.querySelector('button'),async()=>{E=await api('supprimer',{cle:await cle(f.email.value,f.mdp.value)});f.mdp.value='';mode='inscription';voir();dire('Ton compte est supprimé.')})};
+(async()=>{
+ try{E=await api('moi')}catch(e){return dire(e.message,true)}
+ if(H.get('jeton')){E.compte=null;mode='nouveau';$('fAuth').email.value=H.get('email')||''}
+ voir();
+ if(Q.has('annule')){nettoyer();dire('Paiement annulé. Rien n’a été débité.')}
+ // retour de Stripe : le webhook peut arriver un peu après le client
+ if(Q.get('paiement')&&E.compte){const id=Q.get('paiement');dire('Vérification du paiement…');$('vPayer').hidden=true;
+  try{let ok=false;for(let i=0;i<5&&!ok;i++){if(i)await new Promise(r=>setTimeout(r,2000));const r=await api('verifier',{id});ok=r.paye;E=r}
+   nettoyer();voir();dire(ok?'Paiement reçu, merci !':'Le paiement est en cours de confirmation. Ton accès s’ouvrira dès qu’il est validé : reviens sur cette page dans un moment.')}
+  catch(e){voir();dire(e.message,true)}}
+})();
+}
+</script>
+</body>
+</html>
