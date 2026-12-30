@@ -20,7 +20,7 @@ VOICE: direct, sportif, sans fioritures.
 PRINCIPE: un écran, quatre choix (modèle, titre, couleur, chiffres), un bouton. Le reste est replié dans « Plus d'options ».
 COULEUR et TYPE: jaune Flandre #ffd21f, encre presque noire, blanc ; Barlow Condensed + Barlow.
 */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f2f2f2);--inv:light-dark(#fff,#151515);--soft:light-dark(#666,#a8a8a8);--line:light-dark(#e2e2e2,#333);--y:#ffd21f}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f2f2f2);--inv:light-dark(#fff,#151515);--soft:light-dark(#666,#a8a8a8);--line:light-dark(#e2e2e2,#333);--y:#ffd21f;--act:light-dark(#151515,#ffd21f);--on:light-dark(#fff,#151515)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -55,7 +55,7 @@ input[type=text],input[type=number],select{width:100%;font:16px Barlow,sans-seri
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .num{border:1.5px solid var(--ink);border-radius:12px;padding:2px 10px 4px}
 .num label{display:flex;align-items:center;gap:7px;font-size:14px;min-height:34px;cursor:pointer;white-space:nowrap}
-.num input[type=checkbox]{width:16px;height:16px;margin:0;flex:none;accent-color:#151515}
+.num input[type=checkbox]{width:16px;height:16px;margin:0;flex:none;accent-color:var(--act)}
 .num input[type=text]{border:0;background:none;padding:0;min-height:36px;border-radius:4px;font:700 23px/1 "Barlow Condensed",sans-serif}
 .num:not(:has(:checked)){border-color:var(--line)}.num:not(:has(:checked)) input[type=text],.num:not(:has(:checked)) label{color:var(--soft)}
 details{border-top:1px solid var(--line)}
@@ -66,14 +66,12 @@ summary::after{content:"";width:8px;height:8px;border-right:2px solid;border-bot
 .more{display:grid;gap:24px;padding:6px 0 24px}
 .tlist{display:grid;gap:8px;max-height:320px;overflow:auto}
 .ln{display:flex;gap:10px;align-items:center}
-.ln input[type=checkbox],.chk input{width:20px;height:20px;flex:none;accent-color:#151515}
+.ln input[type=checkbox],.chk input{width:20px;height:20px;flex:none;accent-color:var(--act)}
 .ln small{flex:none;width:74px;text-align:right;color:var(--soft);font-size:13px;line-height:1.2}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}
-input[type=range]{width:100%;height:40px;margin:0;accent-color:#151515}
-@media(prefers-color-scheme:dark){.num input[type=checkbox],.ln input[type=checkbox],.chk input,input[type=range]{accent-color:var(--y)}}
+input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--act)}
 .btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
-.pri{width:100%;min-height:52px;border-radius:12px;border:0;background:#151515;color:#fff;font:600 17px Barlow,sans-serif;cursor:pointer}
-@media(prefers-color-scheme:dark){.pri{background:var(--y);color:#151515}}
+.pri{width:100%;min-height:52px;border-radius:12px;border:0;background:var(--act);color:var(--on);font:600 17px Barlow,sans-serif;cursor:pointer}
 :is(button,input,select,summary):focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
 .dl{position:sticky;bottom:0;z-index:12;background:var(--bg);margin:0 -8px;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
 .msg{font-size:14px;color:var(--soft);margin:6px 0 0}.msg:empty{display:none}
